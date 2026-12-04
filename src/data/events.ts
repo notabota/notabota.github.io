@@ -8,7 +8,7 @@ const events: SiteEvent[] = [
   { month: '2026-12', text: 'Presenting DIAL at NeurIPS 2026, Sydney.' },
   { month: '2026-10', text: 'Presented S2S at the UOW SCIT TechExpo, Wollongong.' },
   { month: '2026-07', text: 'Presented VerAct at CITA 2026, Ha Long Bay.' },
-  { month: '2025-09', text: 'Joined the Decision Systems Lab, University of Wollongong, as a Research Scientist.' },
+  { month: '2025-09', text: 'Joined the Decision Systems Lab, University of Wollongong, as a Research Assistant.' },
 ];
 
 const monthName = (month: string) =>
