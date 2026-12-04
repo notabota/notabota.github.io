@@ -48,24 +48,39 @@ for (const region of document.querySelectorAll<HTMLElement>('[data-scroll]')) {
   new ResizeObserver(update).observe(region);
   new ResizeObserver(update).observe(host);
 
-  // a pointer position on the track maps to the scroll position that puts the marker's centre there
-  const scrollTo = (event: PointerEvent) => {
+  // Dragging keeps the point of the marker that was grabbed under the pointer; a press on the bare track centres the
+  // marker there. Scroll snapping is suspended while dragging, since it would pull each step to the nearest item.
+  let grab = 0;
+  const along = (event: PointerEvent) => {
     const r = track.getBoundingClientRect();
+    return y ? event.clientY - r.top : event.clientX - r.left;
+  };
+  const scrollTo = (event: PointerEvent) => {
+    const length = y ? track.clientHeight : track.clientWidth;
     const size = y ? thumb.offsetHeight : thumb.offsetWidth;
-    const length = y ? r.height : r.width;
-    const at = (y ? event.clientY - r.top : event.clientX - r.left) - size / 2;
-    const f = Math.min(1, Math.max(0, at / (length - size)));
+    const f = Math.min(1, Math.max(0, (along(event) - grab) / (length - size)));
     const { total, view } = metrics();
     region[y ? 'scrollTop' : 'scrollLeft'] = f * (total - view);
+  };
+  const release = () => {
+    track.classList.remove('dragging');
+    region.style.scrollSnapType = '';
   };
   track.addEventListener('pointerdown', (event) => {
     track.setPointerCapture(event.pointerId);
     track.classList.add('dragging');
+    region.style.scrollSnapType = 'none';
+    const t = thumb.getBoundingClientRect(), r = track.getBoundingClientRect();
+    const start = y ? t.top - r.top : t.left - r.left;
+    const size = y ? thumb.offsetHeight : thumb.offsetWidth;
+    const at = along(event);
+    grab = at >= start && at <= start + size ? at - start : size / 2;
     scrollTo(event);
   });
   track.addEventListener('pointermove', (event) => {
     if (track.hasPointerCapture(event.pointerId)) scrollTo(event);
   });
-  track.addEventListener('pointerup', () => track.classList.remove('dragging'));
+  track.addEventListener('pointerup', release);
+  track.addEventListener('pointercancel', release);
   update();
 }
