@@ -62,6 +62,12 @@ const projectCount = (await listedProjects()).length;
   const thumb = document.querySelector<HTMLElement>('[data-thumb]');
   if (!list || !track || !thumb) throw new Error('The news list or its scroll track is missing from the sidebar');
 
+  // About three events are in view on every screen, with a part of the fourth showing that the list goes on.
+  const VISIBLE = 3, PEEK = 0.45;
+  const fit = () => {
+    const next = list.children[VISIBLE] as HTMLElement | undefined;
+    list.style.maxHeight = next ? `${next.offsetTop + next.offsetHeight * PEEK}px` : '';
+  };
   const update = () => {
     const { scrollTop, scrollHeight, clientHeight } = list;
     const scrollable = scrollHeight > clientHeight + 1;
@@ -74,7 +80,9 @@ const projectCount = (await listedProjects()).length;
     thumb.style.transform = `translateY(${((track.clientHeight - h) * scrollTop) / (scrollHeight - clientHeight)}px)`;
   };
   list.addEventListener('scroll', update, { passive: true });
-  new ResizeObserver(update).observe(list);
+  new ResizeObserver(() => { fit(); update(); }).observe(list.parentElement as HTMLElement);
+  fit();
+  update();
 
   // a pointer position on the track maps to the scroll position that puts the thumb's centre there
   const scrollTo = (clientY: number) => {

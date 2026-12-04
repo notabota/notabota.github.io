@@ -62,13 +62,13 @@ h1, .name { font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--i
 .archive-count { font: 12.5px 'IBM Plex Mono', monospace; color: var(--muted); }
 .archive-text { font-size: 16px; max-width: 64ch; }
 /* the sidebar stays within the viewport; on a short screen the news list gives up height first */
-.sidebar { height: 100vh; display: flex; flex-direction: column; }
+.sidebar { max-height: 100vh; display: flex; flex-direction: column; }
 .sidebar > * { flex: none; }
-.events { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 22px; }
+.events { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 22px; }
 .events-head { margin: 0 0 8px; font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
 .events-head span { color: var(--tick); }
-/* the list takes the sidebar's remaining height; events beyond the visible part show partly under a fade */
-.timeline-box { position: relative; flex: 1 1 auto; min-height: 0; display: flex; }
+/* the list shows about three events (height set by the sidebar script) and shrinks on a short screen; events beyond the visible part show partly under a fade */
+.timeline-box { position: relative; flex: 0 1 auto; min-height: 0; display: flex; }
 .timeline { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0 18px 0 0; list-style: none; font-size: 14px; line-height: 1.45; color: var(--muted); scrollbar-width: none; --fade-top: 28px; --fade-end: 28px; mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-end)), transparent); }
 .timeline::-webkit-scrollbar { display: none; }
 .timeline.at-start { --fade-top: 0px; }
@@ -359,8 +359,7 @@ footer { margin-top: 64px; padding-top: 14px; border-top: 1px solid var(--rule);
 @media (max-width: 860px) {
   .layout { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 0 18px; }
   .ruler { display: none; }
-  .sidebar { position: static; padding: 32px 0 32px; height: auto; }
-  .timeline { max-height: 15rem; }
+  .sidebar { position: static; padding: 32px 0 32px; max-height: none; }
   .sidebar nav { display: none; }
   main { padding-top: 8px; }
   h1, .name, .page-title { font-size: 27px; }
