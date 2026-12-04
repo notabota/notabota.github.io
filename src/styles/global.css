@@ -54,13 +54,13 @@ h1, .name { font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--i
 .page-link:hover, .page-link:focus-visible { border-color: var(--cobalt); color: var(--cobalt); text-decoration: none; }
 .page-link[aria-current='page'] { border-color: var(--ink); }
 .page-count { color: var(--muted); }
-.archive { position: relative; display: grid; gap: 8px; margin-top: 56px; padding: 22px 24px; border: 1px solid transparent; color: var(--text); transition: --mark .2s ease, --edge .2s ease; }
-.archive:hover, .archive:focus-visible { --mark: var(--cobalt); --edge: var(--cobalt); text-decoration: none; }
-.archive-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.archive-title { font-size: 19px; font-weight: 600; color: var(--ink); }
-.archive:hover .archive-title { color: var(--cobalt); }
-.archive-count { font: 12.5px 'IBM Plex Mono', monospace; color: var(--muted); }
-.archive-text { font-size: 16px; max-width: 64ch; }
+.projects-link { position: relative; display: grid; gap: 8px; margin-top: 56px; padding: 22px 24px; border: 1px solid transparent; color: var(--text); transition: --mark .2s ease, --edge .2s ease; }
+.projects-link:hover, .projects-link:focus-visible { --mark: var(--cobalt); --edge: var(--cobalt); text-decoration: none; }
+.projects-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.projects-title { font-size: 19px; font-weight: 600; color: var(--ink); }
+.projects-link:hover .projects-title { color: var(--cobalt); }
+.projects-count { font: 12.5px 'IBM Plex Mono', monospace; color: var(--muted); }
+.projects-text { font-size: 16px; max-width: 64ch; }
 /* the sidebar stays within the viewport; on a short screen the news list gives up height first */
 .sidebar { max-height: 100vh; display: flex; flex-direction: column; }
 .sidebar > * { flex: none; }
@@ -119,7 +119,7 @@ main > section:first-child h2 { margin-top: 0; }
 .plate { position: relative; border: 1px solid transparent; transition: --mark .2s ease, --edge .2s ease; }
 /* A drawing frame: a bracket on each corner of the border box, and each side's line stopping short of the
    brackets. The real border stays transparent, so the frame keeps its size and nothing in the layout moves. */
-.plate::before, .card::before, .archive::before, .hero::before, .exhibit-frame::before, .file::before { content: ''; position: absolute; inset: -1px; pointer-events: none;
+.plate::before, .card::before, .projects-link::before, .hero::before, .exhibit-frame::before, .file::before { content: ''; position: absolute; inset: -1px; pointer-events: none;
   --arm: 14px; --gap: 6px; --run: calc(100% - 2 * (var(--arm) + var(--gap)));
   background:
     linear-gradient(var(--mark), var(--mark)) left top / var(--arm) 2px, linear-gradient(var(--mark), var(--mark)) left top / 2px var(--arm),

@@ -40,7 +40,7 @@ const projectCount = (await listedProjects()).length;
     }
   </nav>
   <a class="page-link" href="/projects/" aria-current={current === 'projects' ? 'page' : undefined}>
-    <span>projects archive</span><span class="page-count">{projectCount}</span>
+    <span>projects</span><span class="page-count">{projectCount}</span>
   </a>
   <section class="events" aria-labelledby="news-label">
     <p class="events-head" id="news-label">news <span>{sortedEvents.length}</span></p>
