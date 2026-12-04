@@ -1,0 +1,75 @@
+---
+import { getEntry } from 'astro:content';
+import { listedProjects } from '../data/projects';
+import PageLayout from '../layouts/PageLayout.astro';
+import Figure from '../components/Figure.astro';
+import { pdfLink } from '../lib/public-file';
+
+/* Each publication opens its project page; a missing entry fails the build rather than shipping a dead link. */
+async function projectHref(id: string): Promise<string> {
+  const entry = await getEntry('projects', id);
+  if (!entry) throw new Error(`Publication links to project "${id}", which has no entry`);
+  if (entry.data.underReview) throw new Error(`Publication links to project "${id}", which is under review`);
+  return `/projects/${entry.id}/`;
+}
+const href = {
+  dial: await projectHref('dial'),
+  veract: await projectHref('veract'),
+};
+const projectCount = (await listedProjects()).length;
+---
+
+<PageLayout
+  title="Nguyen Vu Nguyen"
+  description="Machine learning that behaves predictably where mistakes are costly: bounded language model behaviour and verified LLM agents."
+  current="home"
+>
+  <section id="research" class="lead">
+    <h2>research</h2>
+    <p>I build machine learning that behaves predictably where mistakes are costly. My work bounds how language models change behaviour and verifies what large language model (LLM) agents may do before they act.</p>
+    <p class="interests">Interests: trustworthy and robust ML, LLM agents, spatio-temporal modelling, multimodal AI.</p>
+  </section>
+
+  <section id="publications">
+    <h2>publications</h2>
+    <article class="pub">
+      <div class="plate"><Figure name="dial" /></div>
+      <div class="pub-text">
+        <h3><a class="pub-link" href={href.dial}>DIAL: Bounded-Monotone Adapter with Closed-Form Residual L∞ Bounds for Scalar-Controlled Refusal Modulation</a></h3>
+        <p class="authors"><b>Nguyen Vu Nguyen</b></p>
+        <p class="summary">A single scalar input to an adapter changes the share of requests a language model refuses monotonically, and the adapter's change to the model's hidden state stays within a bound computed from its weights.</p>
+        <div class="meta"><span class="venue v-neurips">NeurIPS 2026</span><span>main track, poster</span><a target="_blank" rel="noopener" href={pdfLink('/media/dial/paper.pdf')}>paper</a><a target="_blank" rel="noopener" href="https://github.com/notabota/DIAL">code</a></div>
+      </div>
+    </article>
+    <article class="pub">
+      <div class="plate"><Figure name="veract" /></div>
+      <div class="pub-text">
+        <h3><a class="pub-link" href={href.veract}>VerAct: A Two-Layer Architecture for Provably Safe LLM Agent Planning</a></h3>
+        <p class="authors"><b>Nguyen Vu Nguyen</b></p>
+        <p class="summary">A language model proposes each action and a Z3 solver checks it against the rules before it runs. Across 28,080 episodes VerAct reaches 80.1% task success with zero constraint violations.</p>
+        <div class="meta"><span class="venue v-cita">CITA 2026</span><span>Springer LNCS</span><a target="_blank" rel="noopener" href="https://www.researchgate.net/publication/414529534_VerAct_A_Two-Layer_Architecture_for_Provably_Safe_LLM_Agent_Planning">paper</a><a target="_blank" rel="noopener" href="https://github.com/notabota/VerAct">code</a></div>
+      </div>
+    </article>
+  </section>
+
+  <section id="experience">
+    <h2>experience</h2>
+    <div class="row"><div class="when">2025 to now</div><div><h3>Research Assistant</h3><p class="org">Decision Systems Lab, University of Wollongong</p>
+      <p>Works on a neuro-symbolic system that compiles Medicare rules into executable clinical logic, in which language models only extract text and cite its source.</p></div></div>
+    <div class="row"><div class="when">2024 to now</div><div><h3>Research and Development</h3><p class="org">MBSPro, Sydney</p>
+      <p>Works on integrations with Australian government health systems, including myMedicare and PBS Authority in certified production, and on a generative-AI pipeline that turns consultation audio into structured clinical notes.</p></div></div>
+    <div class="row"><div class="when">2020 to 2024</div><div><h3>Software System Engineer</h3><p class="org">BK Engineering and Construction, Da Nang</p>
+      <p>Worked on real-time vehicle detection for 21 city cameras in Da Nang and congestion forecasting across more than 200 routes.</p></div></div>
+  </section>
+
+  <section id="education">
+    <h2>education</h2>
+    <div class="row"><div class="when">2024 to 2027</div><div><h3>Bachelor of Computer Science (Honours)</h3><p class="org">University of Wollongong, majors in AI and Big Data, and Software Engineering</p>
+      <div class="awards"><span>WAM 90</span><span>Dean's Merit</span><span>Faculty Prize</span><span>UOW Excellence Scholarship</span><span>ICPC South Pacific, silver 2024</span></div></div></div>
+  </section>
+
+  <a class="archive" href="/projects/">
+    <span class="archive-head"><span class="archive-title">Projects archive</span><span class="archive-count">{projectCount} projects</span></span>
+    <span class="archive-text">Research and engineering projects, among them city traffic monitoring, speech-to-sign translation, wildfire alerts and landslide risk mapping.</span>
+  </a>
+</PageLayout>

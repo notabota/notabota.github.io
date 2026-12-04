@@ -1,0 +1,11 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+---
+
+<PageLayout title="Page not found | Nguyen Vu Nguyen" description="The requested page does not exist." current="other" trail={[{ label: 'home', href: '/' }]} here="page not found">
+  <section class="notfound">
+    <h1 class="page-title">page not found</h1>
+    <p class="intro">The page you asked for does not exist.</p>
+    <a class="more" href="/">home</a>
+  </section>
+</PageLayout>

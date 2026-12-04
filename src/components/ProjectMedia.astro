@@ -1,0 +1,188 @@
+---
+import { Picture, getImage } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+import { pdfLink, publicFile } from '../lib/public-file';
+
+interface Props {
+  media: CollectionEntry<'projects'>['data']['media'];
+}
+
+const { media } = Astro.props;
+
+/* Figures and tables are numbered separately, as in a paper; slide decks and posts carry their own label. Files are listed beside the description, not here. */
+let figure = 0;
+let table = 0;
+// labels are assigned in page order before any await, so the numbering cannot depend on which image finishes first
+const labelled = media
+  .filter((block) => block.type !== 'file')
+  .map((block) => ({
+    block,
+    label:
+      block.type === 'table'
+        ? `Table ${++table}`
+        : block.type === 'slides'
+          ? `${block.pages.length} slides`
+          : block.type === 'post'
+            ? block.platform
+            : `Figure ${++figure}`,
+  }));
+const blocks = await Promise.all(
+  labelled.map(async ({ block, label }) => {
+    if (block.type === 'table') return { ...block, label };
+    if (block.type === 'slides') return { ...block, deck: pdfLink(block.deck), label };
+    if (block.type === 'video') return { ...block, src: publicFile(block.src), poster: publicFile(block.poster), label };
+    if (block.type === 'gallery' || block.type === 'post') {
+      const images = await Promise.all(
+        block.images.map(async (item) => ({ ...item, full: (await getImage({ src: item.src, width: Math.min(item.src.width, 2400) })).src })),
+      );
+      return { ...block, images, label };
+    }
+    const full = await getImage({ src: block.src, width: Math.min(block.src.width, 2400) });
+    return { ...block, full: full.src, label };
+  }),
+);
+---
+
+{
+  blocks.length > 0 && (
+    <section class="figures" aria-label="Figures">
+      <h2>figures <span class="figures-count">{blocks.length}</span></h2>
+      {blocks.map((block) => (
+        <figure
+          class:list={[
+            'exhibit',
+            `exhibit-${block.type}`,
+            {
+              'exhibit-half': block.type === 'image' && block.size === 'half',
+              // a full-size image close to square or taller is fitted to its own width with the caption beside it
+              'exhibit-portrait': block.type === 'image' && block.size === 'full' && block.src.width / block.src.height < 1.2,
+            },
+          ]}
+          data-reveal
+        >
+          <div class="exhibit-frame">
+            {block.type === 'image' && (
+              <button type="button" class="zoom-open" data-full={block.full} data-alt={block.alt} aria-label={`Enlarge ${block.label}`}>
+                <Picture src={block.src} alt={block.alt} widths={[640, 1080, 1600]} sizes="(min-width: 1100px) 1000px, 100vw" formats={['avif', 'webp']} />
+              </button>
+            )}
+            {block.type === 'post' && (
+              <article class="post">
+                <div class="post-photos">
+                  {block.images.map((item) => (
+                    <button type="button" class="zoom-open" data-full={item.full} data-alt={item.alt} aria-label={`Enlarge: ${item.alt}`}>
+                      <Picture src={item.src} alt={item.alt} widths={[320, 640, 960]} sizes="(min-width: 1100px) 560px, 100vw" formats={['avif', 'webp']} />
+                    </button>
+                  ))}
+                </div>
+                <div class="post-body">
+                  <header class="post-head">
+                    <img src="/vu.jpg" width="44" height="44" alt="" />
+                    <div>
+                      <strong>Nguyen Vu Nguyen</strong>
+                      <span>
+                        {block.platform} ·{' '}
+                        <time datetime={block.published.toISOString().slice(0, 10)}>
+                          {block.published.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Australia/Sydney' })}
+                        </time>
+                      </span>
+                    </div>
+                  </header>
+                  {block.paragraphs.slice(0, 2).map((text) => <p>{text}</p>)}
+                </div>
+                {block.paragraphs.length > 2 && (
+                  <details class="post-more">
+                    <summary>read the full post</summary>
+                    <div class="post-rest">{block.paragraphs.slice(2).map((text) => <p>{text}</p>)}</div>
+                  </details>
+                )}
+                <a target="_blank" rel="noopener" class="post-link" href={block.url}>view on {block.platform}</a>
+              </article>
+            )}
+            {block.type === 'gallery' && (
+              <div class="gallery">
+                {block.images.map((item) => (
+                  // each image grows by its aspect ratio, so the row shares one height; on a phone the row scrolls at a readable height
+                  <button
+                    type="button"
+                    class="zoom-open"
+                    style={`--ratio: ${(item.src.width / item.src.height).toFixed(4)}`}
+                    data-full={item.full}
+                    data-alt={item.alt}
+                    aria-label={`Enlarge: ${item.alt}`}
+                  >
+                    <Picture src={item.src} alt={item.alt} widths={[400, 800, 1200]} sizes="(min-width: 1100px) 400px, 40vw" formats={['avif', 'webp']} />
+                  </button>
+                ))}
+              </div>
+            )}
+            {block.type === 'video' && (
+              <video src={block.src} poster={block.poster} muted loop playsinline controls preload="metadata" aria-label={block.alt} data-autoplay />
+            )}
+            {block.type === 'slides' && (
+              <div class="deck" data-deck>
+                <ol class="deck-thumbs" aria-label="Slides">
+                  {block.pages.map((page, k) => (
+                    <li>
+                      <button type="button" class="deck-thumb" data-slide={k} aria-label={`Go to slide ${k + 1}`}>
+                        <Picture src={page} alt="" widths={[240]} sizes="140px" formats={['avif', 'webp']} loading="lazy" />
+                        <span>{k + 1}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <div class="deck-main">
+                  <div class="deck-track" tabindex="0" role="region" aria-roledescription="slide deck" aria-label={block.alt}>
+                    {block.pages.map((page, k) => (
+                      <Picture
+                        src={page}
+                        alt={`Slide ${k + 1} of ${block.pages.length}`}
+                        widths={[640, 1080, 1600]}
+                        sizes="(min-width: 1100px) 860px, 100vw"
+                        formats={['avif', 'webp']}
+                        loading={k === 0 ? 'eager' : 'lazy'}
+                      />
+                    ))}
+                  </div>
+                  <div class="deck-controls">
+                    <button type="button" class="deck-toggle" aria-expanded="true">thumbnails</button>
+                    <div class="deck-nav">
+                      <button type="button" class="deck-prev" aria-label="Previous slide">previous</button>
+                      <span class="deck-count" aria-live="polite">1 / {block.pages.length}</span>
+                      <button type="button" class="deck-next" aria-label="Next slide">next</button>
+                    </div>
+                    <a target="_blank" rel="noopener" class="deck-file" href={block.deck}>PDF</a>
+                  </div>
+                </div>
+              </div>
+            )}
+            {block.type === 'table' && (
+              <div class="table-scroll">
+                <table>
+                  <thead>
+                    <tr>{block.columns.map((column) => <th scope="col">{column}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row, k) => (
+                      <tr class:list={{ emphasis: k === block.emphasis }}>
+                        {row.map((cell, c) => (c === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+          <figcaption>
+            <span class="exhibit-label">{block.label}</span>
+            {block.caption}
+          </figcaption>
+        </figure>
+      ))}
+    </section>
+  )
+}
+<dialog class="zoom" aria-label="Enlarged figure">
+  <img alt="" />
+  <button type="button" class="zoom-close">close</button>
+</dialog>

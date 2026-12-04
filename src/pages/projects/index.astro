@@ -1,0 +1,62 @@
+---
+import { listedProjects } from '../../data/projects';
+import PageLayout from '../../layouts/PageLayout.astro';
+import Figure from '../../components/Figure.astro';
+import { kinds } from '../../content.config';
+import { kindLabels } from '../../data/kinds';
+
+const entries = await listedProjects();
+
+const groups = kinds.map((kind) => ({
+  kind,
+  label: kindLabels[kind],
+  items: entries.filter((entry) => entry.data.kind === kind).sort((a, b) => a.data.order - b.data.order),
+}));
+---
+
+<PageLayout
+  title="Projects | Nguyen Vu Nguyen"
+  description="Research and engineering projects on language model safety, traffic monitoring, disaster alerts and accessibility."
+  current="projects"
+  trail={[{ label: 'home', href: '/' }]}
+  here="projects"
+>
+  <h1 class="page-title">projects</h1>
+  <p class="intro">Research and engineering projects on language model safety, traffic monitoring, disaster alerts and accessibility.</p>
+  {
+    groups.map((group) => (
+      <section id={group.kind}>
+        <h2>{group.label}</h2>
+        <div class="cards">
+          {group.items.map((entry) => (
+            <article class="card">
+              <Figure name={entry.data.figure} />
+              <div class="card-body">
+                <div class="card-head">
+                  <h3>
+                    <a class="card-link" href={`/projects/${entry.id}/`}>
+                      {entry.data.title}
+                    </a>
+                  </h3>
+                  <span class="year">{entry.data.year}</span>
+                </div>
+                <p>{entry.data.summary}</p>
+                {entry.data.note && <p class="note">{entry.data.note}</p>}
+                <div class="tags">
+                  {entry.data.keywords.map((item) => (
+                    <span class="keyword">{item}</span>
+                  ))}
+                </div>
+                <div class="tags stack">
+                  {entry.data.stack.map((item) => (
+                    <span>{item}</span>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))
+  }
+</PageLayout>

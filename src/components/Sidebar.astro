@@ -1,0 +1,43 @@
+---
+import { listedProjects } from '../data/projects';
+
+interface Props {
+  current: 'home' | 'projects' | 'other';
+}
+
+const { current } = Astro.props;
+const home = current === 'home';
+const prefix = home ? '' : '/';
+const Name = home ? 'h1' : 'p';
+const sections = ['research', 'publications', 'experience', 'education'] as const;
+const projectCount = (await listedProjects()).length;
+---
+
+<aside class="sidebar">
+  <img class="avatar" src="/vu.jpg" width="56" height="56" alt="Photo of Nguyen Vu Nguyen" />
+  <Name class="name"><a href="/">Nguyen Vu Nguyen</a></Name>
+  <p class="role">Honours student and Research Assistant, Decision Systems Lab, University of Wollongong</p>
+  <div class="links">
+    <a href="mailto:nnv2205owo@gmail.com">email</a>
+    <a target="_blank" rel="noopener" href="https://github.com/notabota">github</a>
+    <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/nnv2205owo/">linkedin</a>
+  </div>
+  <nav aria-label="Sections">
+    {
+      sections.map((id, index) => (
+        <a
+          href={`${prefix}#${id}`}
+          data-section={id}
+          class={home && index === 0 ? 'on' : undefined}
+          aria-current={home && index === 0 ? 'location' : undefined}
+        >
+          {id}
+        </a>
+      ))
+    }
+  </nav>
+  <a class="page-link" href="/projects/" aria-current={current === 'projects' ? 'page' : undefined}>
+    <span>projects archive</span><span class="page-count">{projectCount}</span>
+  </a>
+  <div class="now"><span class="mono">december 2026</span>Presenting DIAL at NeurIPS 2026, Sydney.</div>
+</aside>

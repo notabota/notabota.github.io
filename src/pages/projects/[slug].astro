@@ -1,0 +1,95 @@
+---
+import { render } from 'astro:content';
+import PageLayout from '../../layouts/PageLayout.astro';
+import Figure from '../../components/Figure.astro';
+import ProjectMedia from '../../components/ProjectMedia.astro';
+import { listedProjects } from '../../data/projects';
+import { kindLabels } from '../../data/kinds';
+import { pdfLink } from '../../lib/public-file';
+
+export async function getStaticPaths() {
+  const entries = await listedProjects();
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const links = data.links.map((link) => ({ ...link, url: link.url.startsWith('/') ? pdfLink(link.url) : link.url }));
+const files = data.media.flatMap((block) => (block.type === 'file' ? [{ ...block, href: pdfLink(block.href) }] : []));
+---
+
+<PageLayout
+  title={`${data.title} | Nguyen Vu Nguyen`}
+  description={data.summary}
+  current="projects"
+  trail={[
+    { label: 'home', href: '/' },
+    { label: 'projects', href: '/projects/' },
+  ]}
+  here={data.title}
+>
+  <header class="sheet-head">
+    <div class="sheet-title">
+      <h1 class="page-title">{data.title}</h1>
+      <p class="sheet-lead">{data.summary}</p>
+    </div>
+    <dl class="title-block">
+      <div><dt>year</dt><dd>{data.year}</dd></div>
+      <div><dt>type</dt><dd>{kindLabels[data.kind]}</dd></div>
+      <div class="wide"><dt>role</dt><dd>{data.role}</dd></div>
+      {data.team && <div class="wide"><dt>team</dt><dd>{data.team.join(', ')}</dd></div>}
+      {data.note && <div class="wide"><dt>note</dt><dd>{data.note}</dd></div>}
+      {
+        links.length > 0 && (
+          <div class="wide">
+            <dt>links</dt>
+            <dd class="links-list">
+              {links.map((link) => (
+                <a target="_blank" rel="noopener" href={link.url}>{link.label}</a>
+              ))}
+            </dd>
+          </div>
+        )
+      }
+    </dl>
+  </header>
+
+  <div class="hero"><Figure name={data.figure} /></div>
+
+  <div class="sheet-body">
+    <div class="prose"><Content /></div>
+    <aside class="sheet-side" aria-label="Keywords, stack and files">
+      <div>
+        <h3>keywords</h3>
+        <div class="tags">{data.keywords.map((item) => <span class="keyword">{item}</span>)}</div>
+      </div>
+      <div>
+        <h3>stack</h3>
+        <div class="tags">{data.stack.map((item) => <span>{item}</span>)}</div>
+      </div>
+      {
+        files.length > 0 && (
+          <div>
+            <h3>files</h3>
+            <ul class="files">
+              {files.map((file) => (
+                <li>
+                  <a target="_blank" rel="noopener" href={file.href} class="file">
+                    <span class="file-type">PDF</span>
+                    <span class="file-label">{file.label}</span>
+                    <span class="file-note">{file.caption}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+    </aside>
+  </div>
+
+  <ProjectMedia media={data.media} />
+</PageLayout>
+
+<script src="../../scripts/project-media.ts"></script>

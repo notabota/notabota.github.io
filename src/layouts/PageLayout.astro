@@ -1,0 +1,45 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Sidebar from '../components/Sidebar.astro';
+
+interface Crumb {
+  label: string;
+  href: string;
+}
+
+/* Every page other than home shows a breadcrumb back to it: the pages above it, then its own label. */
+type Props =
+  | { title: string; description: string; current: 'home' }
+  | { title: string; description: string; current: 'projects' | 'other'; trail: Crumb[]; here: string };
+
+const props = Astro.props;
+const { title, description, current } = props;
+---
+
+<BaseLayout title={title} description={description}>
+  <div class="layout">
+    <Sidebar current={current} />
+    <div class="ruler" aria-hidden="true"><span class="ruler-mark"></span></div>
+    <main>
+      {
+        props.current !== 'home' && (
+          <nav class="crumbs" aria-label="Breadcrumb">
+            <ol>
+              {props.trail.map((crumb) => (
+                <li>
+                  <a href={crumb.href}>{crumb.label}</a>
+                </li>
+              ))}
+              <li aria-current="page">{props.here}</li>
+            </ol>
+          </nav>
+        )
+      }
+      <slot />
+      <footer>Nguyen Vu Nguyen, University of Wollongong</footer>
+      {current === 'home' && <div id="page-end" aria-hidden="true"></div>}
+    </main>
+  </div>
+  <script src="../scripts/ruler.ts"></script>
+  {current === 'home' && <script src="../scripts/section-nav.ts"></script>}
+</BaseLayout>
