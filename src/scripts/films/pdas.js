@@ -8,7 +8,6 @@ const { C, FS, el, frame } = Film;
    the eye-tracking screen east of the test and the dashboard above the screen. A station is hidden unless the
    camera frames it. */
 const CH = FS * 0.6;                                 // advance of one IBM Plex Mono character at FS
-const SHADOW = 8;                                    // offset of the pale layer under each raised object
 
 const PHONE = { x: 160, y: 140, w: 250, h: 430, r: 34, bezel: 12 };
 const PCX = PHONE.x + PHONE.w / 2;
@@ -57,10 +56,10 @@ const VALUE = { x: DASH.x + DASH.side + 290, end: DASH.x + DASH.w - 30 };
 const TRACE = { sx: .6, sy: .22 };                   // scale of the gaze path kept in the record
 
 const FRAMES = {
-  app: frame(PHONE.x, PHONE.y - 20 - FS, CARD.x + CARD.w + SHADOW, PHONE.y + PHONE.h + SHADOW),
-  read: frame(SHEET.x, SHEET.y, SHEET.x + SHEET.w + SHADOW, ROW.count + 14),
-  gaze: frame(SCREEN.x, SCREEN.y - WEBCAM.clip - WEBCAM.h, EYE.x + EYE.w + SHADOW, SCREEN.y + SCREEN.h + SCREEN.neck + SCREEN.foot),
-  record: frame(DASH.x, DASH.y - 20 - FS, DASH.x + DASH.w + SHADOW, DASH.y + DASH.h + SHADOW),
+  app: frame(PHONE.x, PHONE.y - 20 - FS, CARD.x + CARD.w, PHONE.y + PHONE.h),
+  read: frame(SHEET.x, SHEET.y, SHEET.x + SHEET.w, ROW.count + 14),
+  gaze: frame(SCREEN.x, SCREEN.y - WEBCAM.clip - WEBCAM.h, EYE.x + EYE.w, SCREEN.y + SCREEN.h + SCREEN.neck + SCREEN.foot),
+  record: frame(DASH.x, DASH.y - 20 - FS, DASH.x + DASH.w, DASH.y + DASH.h),
 };
 
 /* ---------- scene ---------- */
@@ -70,19 +69,14 @@ const label = (p, x, y, text, fill, anchor = 'start', size = FS) => el(p, 'text'
 const path = (p, d, stroke, w = 2, extra = {}) => el(p, 'path', Object.assign({ d, fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, extra));
 /* a path that api.draw() reveals; a round cap would show as a dot while the path is still undrawn */
 const drawn = { pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1, 'stroke-linecap': 'butt' };
-const raised = (p, x, y, w, h, rx, stroke = C.ink, sw = 2) => {
-  el(p, 'rect', { x: x + SHADOW, y: y + SHADOW, width: w, height: h, rx, fill: C.pale });
-  return el(p, 'rect', { x, y, width: w, height: h, rx, fill: '#fff', stroke, 'stroke-width': sw });
-};
+const panel = (p, x, y, w, h, rx, sw = 2) => el(p, 'rect', { x, y, width: w, height: h, rx, fill: '#fff', stroke: C.ink, 'stroke-width': sw });
 const pill = (p, x, cy, w, h, fill) => el(p, 'rect', { x, y: cy - h / 2, width: w, height: h, rx: h / 2, fill });
 
 /* the app: a phone whose loudspeaker asks, a voice level, and one step mark per question */
 const gApp = group('pdas-app');
 label(gApp, PHONE.x, PHONE.y - 20, 'screening app', C.grey);
-raised(gApp, PHONE.x, PHONE.y, PHONE.w, PHONE.h, PHONE.r);
+panel(gApp, PHONE.x, PHONE.y, PHONE.w, PHONE.h, PHONE.r);
 el(gApp, 'rect', { x: PHONE.x + PHONE.bezel, y: PHONE.y + PHONE.bezel, width: PHONE.w - 2 * PHONE.bezel, height: PHONE.h - 2 * PHONE.bezel, rx: PHONE.r - PHONE.bezel, fill: C.pale, stroke: C.ink, 'stroke-width': 1 });
-pill(gApp, PCX - 22, PHONE.y + 32, 44, 8, C.ink);
-pill(gApp, PCX - 36, PHONE.y + PHONE.h - 30, 72, 5, C.rule);
 el(gApp, 'circle', { cx: PCX, cy: SPEAKER.y, r: SPEAKER.r, fill: '#fff', stroke: C.rule, 'stroke-width': 1.5 });
 const sk = SPEAKER.k, sx = PCX - 22.5 * sk, sy = SPEAKER.y;
 el(gApp, 'path', { d: `M${sx},${sy - 8 * sk} h${10 * sk} l${12 * sk},${-10 * sk} v${36 * sk} l${-12 * sk},${-10 * sk} h${-10 * sk} z`, fill: '#fff', stroke: C.cobalt, 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
@@ -99,7 +93,6 @@ const voice = VOICE.radii.map(r => path(gApp, arcAt(VOICE.x, VOICE.y, r, VOICE.h
 const cards = QUEST.map((q, k) => {
   const g = el(gApp, 'g', {}), x = CARD.x, y = cardY(k), w = CARD.w, h = CARD.h, r = 14, ty = k ? y + 28 : y + h - 28;
   const d = `M${x + r},${y} H${x + w - r} a${r},${r} 0 0 1 ${r},${r} V${y + h - r} a${r},${r} 0 0 1 ${-r},${r} H${x + r} a${r},${r} 0 0 1 ${-r},${-r} V${ty + 10} l${-CARD.tail},-10 l${CARD.tail},-10 V${y + r} a${r},${r} 0 0 1 ${r},${-r} z`;
-  el(g, 'path', { d, fill: C.pale, transform: `translate(${SHADOW},${SHADOW})` });
   el(g, 'path', { d, fill: '#fff', stroke: C.ink, 'stroke-width': 2, 'stroke-linejoin': 'round' });
   label(g, x + CARD.pad, y + h / 2 + 11, q, C.ink);
   return g;
@@ -108,7 +101,6 @@ const cards = QUEST.map((q, k) => {
 /* the passage: a sheet with one line of drawn text above the line that is read */
 const gSheet = group('pdas-sheet');
 const sheetD = `M${SHEET.x},${SHEET.y} H${SHEET.x + SHEET.w - SHEET.fold} L${SHEET.x + SHEET.w},${SHEET.y + SHEET.fold} V${SHEET.y + SHEET.h} H${SHEET.x} z`;
-el(gSheet, 'path', { d: sheetD, fill: C.pale, transform: `translate(${SHADOW},${SHADOW})` });
 el(gSheet, 'path', { d: sheetD, fill: '#fff', stroke: C.ink, 'stroke-width': 2, 'stroke-linejoin': 'round' });
 el(gSheet, 'path', { d: `M${SHEET.x + SHEET.w - SHEET.fold},${SHEET.y} v${SHEET.fold} h${SHEET.fold}`, fill: C.pale, stroke: C.ink, 'stroke-width': 1.5, 'stroke-linejoin': 'round' });
 line(gSheet, SHEET.x + SHEET.margin, SHEET.y + 12, SHEET.x + SHEET.margin, SHEET.y + SHEET.h - 12, C.rule, 1.5);
@@ -160,19 +152,17 @@ el(gScreen, 'rect', { x: SCX - 15, y: SCREEN.y - WEBCAM.clip, width: 30, height:
 el(gScreen, 'rect', { x: SCX - WEBCAM.w / 2, y: camTop, width: WEBCAM.w, height: WEBCAM.h, rx: 12, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
 el(gScreen, 'circle', { cx: SCX, cy: camY, r: 13, fill: C.pale, stroke: C.ink, 'stroke-width': 2 });
 el(gScreen, 'circle', { cx: SCX, cy: camY, r: 6, fill: '#fff', stroke: C.cobalt, 'stroke-width': 2 });
-el(gScreen, 'circle', { cx: SCX + WEBCAM.w / 2 - 10, cy: camTop + 10, r: 3, fill: C.cobalt });
 label(gScreen, SCX - WEBCAM.w / 2 - 16, SCREEN.y - 18, 'webcam', C.grey, 'end');
 
 /* what the webcam sees: the eye, with the iris it tracks */
 const gEye = group('pdas-eye');
 path(gEye, `M${SCX + WEBCAM.w / 2},${camY} H${EYE.cx - 12} a12,12 0 0 1 12,12 V${EYE.y}`, C.cobalt, 1.5, { 'stroke-dasharray': '5 5' });
-raised(gEye, EYE.x, EYE.y, EYE.w, EYE.h, 12, C.ink, 1.5);
+panel(gEye, EYE.x, EYE.y, EYE.w, EYE.h, 12, 1.5);
 for (const [qx, qy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) path(gEye, `M${EYE.cx + qx * 78},${EYE.cy + qy * 44} v${qy * 14} h${-qx * 14}`, C.cobalt, 1.5);
 el(gEye, 'path', { d: `M${EYE.cx - EYE.half},${EYE.cy} Q${EYE.cx},${EYE.cy - EYE.lid} ${EYE.cx + EYE.half},${EYE.cy} Q${EYE.cx},${EYE.cy + EYE.lid} ${EYE.cx - EYE.half},${EYE.cy} z`, fill: '#fff', stroke: C.ink, 'stroke-width': 2, 'stroke-linejoin': 'round' });
 const iris = el(gEye, 'g', {});
 el(iris, 'circle', { cx: EYE.cx, cy: EYE.cy, r: EYE.iris, fill: C.cobalt, 'fill-opacity': .14, stroke: C.cobalt, 'stroke-width': 2 });
 el(iris, 'circle', { cx: EYE.cx, cy: EYE.cy, r: EYE.pupil, fill: C.ink });
-el(iris, 'circle', { cx: EYE.cx - 3, cy: EYE.cy - 3, r: 2.5, fill: '#fff' });
 for (const [qx, qy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) el(iris, 'circle', { cx: EYE.cx + qx * EYE.iris, cy: EYE.cy + qy * EYE.iris, r: 2.5, fill: C.cobalt });
 
 /* the gaze path: a saccade to each fixation, a dot that grows while the gaze rests, and the live gaze point */
@@ -185,20 +175,18 @@ const saccades = fixAt.slice(1).map(([x, y], i) => {
 });
 const fixes = fixAt.map(([x, y], i) => el(gGaze, 'circle', { cx: x, cy: y, r: GAZE[i][2], fill: C.cobalt, 'fill-opacity': .18, stroke: C.cobalt, 'stroke-width': 2 }));
 const cursor = el(gGaze, 'g', {});
-el(cursor, 'circle', { r: 26, fill: C.cobalt, 'fill-opacity': .1 });
 el(cursor, 'circle', { r: 16, fill: 'none', stroke: C.cobalt, 'stroke-width': 2.5 });
 
-/* the dashboard: a browser window with the list of records and the open record's three results */
+/* the dashboard: a web page under its address bar, with the list of records and the open record's three results */
 const gDash = group('pdas-dash');
 label(gDash, DASH.x, DASH.y - 20, 'web dashboard', C.grey);
-raised(gDash, DASH.x, DASH.y, DASH.w, DASH.h, 10);
+panel(gDash, DASH.x, DASH.y, DASH.w, DASH.h, 10);
 const bodyY = DASH.y + DASH.bar;
 el(gDash, 'path', { d: `M${DASH.x + 1},${bodyY} h${DASH.side - 1} v${DASH.h - DASH.bar - 1} h${-(DASH.side - 10)} a9,9 0 0 1 -9,-9 z`, fill: C.pale });
 line(gDash, DASH.x, bodyY, DASH.x + DASH.w, bodyY, C.ink, 1.5);
 line(gDash, DASH.x + DASH.side, bodyY, DASH.x + DASH.side, DASH.y + DASH.h, C.rule, 1.5);
-for (let i = 0; i < 3; i++) el(gDash, 'circle', { cx: DASH.x + 24 + i * 18, cy: DASH.y + DASH.bar / 2, r: 5, fill: C.pale, stroke: C.grey, 'stroke-width': 1.5 });
-pill(gDash, DASH.x + 100, DASH.y + DASH.bar / 2, DASH.w - 130, 22, C.pale);
-pill(gDash, DASH.x + 116, DASH.y + DASH.bar / 2, 190, 8, C.rule);
+pill(gDash, DASH.x + DASH.pad, DASH.y + DASH.bar / 2, DASH.w - 2 * DASH.pad, 22, C.pale);
+pill(gDash, DASH.x + 2 * DASH.pad, DASH.y + DASH.bar / 2, 190, 8, C.rule);
 el(gDash, 'rect', { x: DASH.x + 10, y: bodyY + 14, width: DASH.side - 20, height: 52, rx: 8, fill: '#fff', stroke: C.cobalt, 'stroke-width': 1.5 });
 for (let i = 0; i < 4; i++) {
   const y = bodyY + 40 + i * 62;

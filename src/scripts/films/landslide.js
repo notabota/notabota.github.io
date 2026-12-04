@@ -33,7 +33,7 @@ const ROUTE = [YOU, [SAFE[0][0], YOU[1]], SAFE[0]];
 const STOP = SAFE_HALF + PIN.moving + 6;             // the user's marker stops this short of the safe point
 const TRAVEL = [ROUTE[0], ROUTE[1], [SAFE[0][0], SAFE[0][1] - STOP]];
 const SPEED = 120;                                   // world units per second along the route
-const NOTE = { w: 20 * CH + 96, h: 80, pad: 20, icon: 40, shadow: 6, slide: 12 };   // holds its 20-character line beside the icon
+const NOTE = { w: 20 * CH + 96, h: 80, pad: 20, icon: 40, slide: 12 };   // holds its 20-character line beside the icon
 NOTE.x = YOU[0] - 220; NOTE.y = ROAD_Y[2] - NOTE.h / 2;
 const LOT = { setback: 10, gap: 8, inset: 12, widths: [34, 26, 44, 30, 38], depths: [24, 30, 20, 28] };
 /* the close shot: its east edge stops short of the slope, and its north and south edges run between building rows */
@@ -180,12 +180,10 @@ const gRing = group('landslide-ring');
 el(gRing, 'circle', { cx: YOU[0], cy: YOU[1], r: SEARCH_R, fill: 'none', stroke: C.cobalt, 'stroke-width': 2, 'stroke-dasharray': '3 7' });
 for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, r0 = SEARCH_R - (k % 6 ? 6 : 12); line(gRing, YOU[0] + Math.cos(a) * r0, YOU[1] + Math.sin(a) * r0, YOU[0] + Math.cos(a) * SEARCH_R, YOU[1] + Math.sin(a) * SEARCH_R, C.cobalt, 1.5); }
 
-/* the push notification: a double-outlined card with a warning icon, laid over the map as the app shows it,
+/* the push notification: an outlined card with a warning icon, laid over the map as the app shows it,
    and a leader from the card to the user */
 const gNote = group('landslide-note');
-el(gNote, 'rect', { x: NOTE.x + NOTE.shadow, y: NOTE.y + NOTE.shadow, width: NOTE.w, height: NOTE.h, rx: 14, fill: C.rule });
 el(gNote, 'rect', { x: NOTE.x, y: NOTE.y, width: NOTE.w, height: NOTE.h, rx: 14, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
-el(gNote, 'rect', { x: NOTE.x + 6, y: NOTE.y + 6, width: NOTE.w - 12, height: NOTE.h - 12, rx: 9, fill: 'none', stroke: C.ink, 'stroke-width': 1 });
 const ix = NOTE.x + NOTE.pad, iy = NOTE.y + NOTE.pad;
 el(gNote, 'rect', { x: ix, y: iy, width: NOTE.icon, height: NOTE.icon, rx: 8, fill: '#fff', stroke: C.rose, 'stroke-width': 2 });
 el(gNote, 'path', { d: `M${ix + NOTE.icon / 2},${iy + 8} L${ix + NOTE.icon - 8},${iy + NOTE.icon - 9} H${ix + 8} Z`, fill: 'none', stroke: C.rose, 'stroke-width': 2, 'stroke-linejoin': 'round' });
