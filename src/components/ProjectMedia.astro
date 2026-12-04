@@ -100,7 +100,7 @@ const blocks = await Promise.all(
               </article>
             )}
             {block.type === 'gallery' && (
-              <div class="gallery">
+              <div class="gallery" data-scroll="x">
                 {block.images.map((item) => (
                   // each image grows by its aspect ratio, so the row shares one height; on a phone the row scrolls at a readable height
                   <button
@@ -121,7 +121,7 @@ const blocks = await Promise.all(
             )}
             {block.type === 'slides' && (
               <div class="deck" data-deck>
-                <ol class="deck-thumbs" aria-label="Slides">
+                <ol class="deck-thumbs" aria-label="Slides" data-scroll="auto">
                   {block.pages.map((page, k) => (
                     <li>
                       <button type="button" class="deck-thumb" data-slide={k} aria-label={`Go to slide ${k + 1}`}>
@@ -157,7 +157,7 @@ const blocks = await Promise.all(
               </div>
             )}
             {block.type === 'table' && (
-              <div class="table-scroll">
+              <div class="table-scroll" data-scroll="x">
                 <table>
                   <thead>
                     <tr>{block.columns.map((column) => <th scope="col">{column}</th>)}</tr>

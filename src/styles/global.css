@@ -68,16 +68,23 @@ h1, .name { font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--i
 .events-head { margin: 0 0 8px; font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
 .events-head span { color: var(--tick); }
 /* the list shows about three events (height set by the sidebar script) and shrinks on a short screen; events beyond the visible part show partly under a fade */
-.timeline-box { position: relative; flex: 0 1 auto; min-height: 0; display: flex; }
-.timeline { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0 18px 0 0; list-style: none; font-size: 14px; line-height: 1.45; color: var(--muted); scrollbar-width: none; --fade-top: 28px; --fade-end: 28px; mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-end)), transparent); }
-.timeline::-webkit-scrollbar { display: none; }
+.timeline-box { position: relative; flex: 0 1 auto; min-height: 0; display: flex; padding-right: 16px; }
+.timeline { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.45; color: var(--muted); --fade-top: 28px; --fade-end: 28px; mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-end)), transparent); }
 .timeline.at-start { --fade-top: 0px; }
 .timeline.at-end { --fade-end: 0px; }
-/* the scroll track is drawn like the page ruler: a hairline with a cobalt marker */
-.timeline-track { position: absolute; top: 2px; bottom: 2px; right: 2px; width: 11px; cursor: pointer; touch-action: none; background: linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat; }
-.timeline-track[hidden] { display: none; }
-.timeline-thumb { position: absolute; left: 4px; top: 0; width: 3px; background: var(--tick); transition: background .2s ease; }
-.timeline-track:hover .timeline-thumb, .timeline-track.dragging .timeline-thumb { background: var(--cobalt); }
+/* scrolling regions hide the browser's scrollbar; scroll-track.ts draws a track like the page ruler instead:
+   a hairline with a marker that turns cobalt under the pointer */
+[data-scroll] { scrollbar-width: none; }
+[data-scroll]::-webkit-scrollbar { display: none; }
+[data-scroll='x'] { margin-bottom: 15px; }
+.scroll-track { position: absolute; cursor: pointer; touch-action: none; }
+.scroll-track[hidden] { display: none; }
+.scroll-track-y { width: 11px; background: linear-gradient(var(--rule), var(--rule)) center / 1px 100% no-repeat; }
+.scroll-track-x { height: 11px; background: linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat; }
+.scroll-thumb { position: absolute; background: var(--tick); transition: background .2s ease; }
+.scroll-track-y .scroll-thumb { left: 4px; top: 0; width: 3px; }
+.scroll-track-x .scroll-thumb { top: 4px; left: 0; height: 3px; }
+.scroll-track:hover .scroll-thumb, .scroll-track.dragging .scroll-thumb { background: var(--cobalt); }
 .timeline:focus-visible { outline: 1px solid var(--cobalt); outline-offset: 4px; }
 .timeline li { border-left: 2px solid var(--rule); padding: 2px 0 2px 12px; }
 .timeline li + li { margin-top: 12px; }
@@ -268,7 +275,7 @@ main > section:first-child h2 { margin-top: 0; }
 
 .deck { display: grid; gap: 12px; }
 .deck-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
-.deck-thumbs { display: flex; gap: 8px; order: 1; overflow-x: auto; margin: 0; padding: 2px; list-style: none; scrollbar-width: thin; }
+.deck-thumbs { display: flex; gap: 8px; order: 1; overflow-x: auto; margin: 0; padding: 2px; list-style: none; }
 .deck-thumbs li { flex: 0 0 auto; }
 .deck-thumbs[hidden] { display: none; }
 .deck-toggle { grid-column: 1; justify-self: start; }

@@ -45,58 +45,24 @@ const projectCount = (await listedProjects()).length;
   <section class="events" aria-labelledby="news-label">
     <p class="events-head" id="news-label">news <span>{sortedEvents.length}</span></p>
     <div class="timeline-box">
-      <ol class="timeline" tabindex="0" aria-labelledby="news-label" data-timeline>
+      <ol class="timeline" tabindex="0" aria-labelledby="news-label" data-timeline data-scroll="y">
         {sortedEvents.map((event) => (
           <li><time class="mono" datetime={event.month}>{event.label}</time>{event.text}</li>
         ))}
       </ol>
-      <div class="timeline-track" aria-hidden="true" data-track><span class="timeline-thumb" data-thumb></span></div>
     </div>
   </section>
 </aside>
 
 <script>
-  // Fades at the top and foot mark events beyond the visible part. The list scrolls natively; the drawn track mirrors its position, and dragging or clicking the track scrolls it.
-  const list = document.querySelector<HTMLElement>('[data-timeline]');
-  const track = document.querySelector<HTMLElement>('[data-track]');
-  const thumb = document.querySelector<HTMLElement>('[data-thumb]');
-  if (!list || !track || !thumb) throw new Error('The news list or its scroll track is missing from the sidebar');
-
   // About three events are in view on every screen, with a part of the fourth showing that the list goes on.
   const VISIBLE = 3, PEEK = 0.45;
+  const list = document.querySelector<HTMLElement>('[data-timeline]');
+  if (!list) throw new Error('The news list is missing from the sidebar');
   const fit = () => {
     const next = list.children[VISIBLE] as HTMLElement | undefined;
     list.style.maxHeight = next ? `${next.offsetTop + next.offsetHeight * PEEK}px` : '';
   };
-  const update = () => {
-    const { scrollTop, scrollHeight, clientHeight } = list;
-    const scrollable = scrollHeight > clientHeight + 1;
-    track.hidden = !scrollable;
-    list.classList.toggle('at-start', scrollTop <= 1);
-    list.classList.toggle('at-end', !scrollable || scrollTop + clientHeight >= scrollHeight - 1);
-    if (!scrollable) return;
-    const h = Math.max(24, (track.clientHeight * clientHeight) / scrollHeight);
-    thumb.style.height = `${h}px`;
-    thumb.style.transform = `translateY(${((track.clientHeight - h) * scrollTop) / (scrollHeight - clientHeight)}px)`;
-  };
-  list.addEventListener('scroll', update, { passive: true });
-  new ResizeObserver(() => { fit(); update(); }).observe(list.parentElement as HTMLElement);
+  new ResizeObserver(fit).observe(list.parentElement as HTMLElement);
   fit();
-  update();
-
-  // a pointer position on the track maps to the scroll position that puts the thumb's centre there
-  const scrollTo = (clientY: number) => {
-    const r = track.getBoundingClientRect(), h = thumb.offsetHeight;
-    const f = Math.min(1, Math.max(0, (clientY - r.top - h / 2) / (r.height - h)));
-    list.scrollTop = f * (list.scrollHeight - list.clientHeight);
-  };
-  track.addEventListener('pointerdown', (event) => {
-    track.setPointerCapture(event.pointerId);
-    track.classList.add('dragging');
-    scrollTo(event.clientY);
-  });
-  track.addEventListener('pointermove', (event) => {
-    if (track.hasPointerCapture(event.pointerId)) scrollTo(event.clientY);
-  });
-  track.addEventListener('pointerup', () => track.classList.remove('dragging'));
 </script>
