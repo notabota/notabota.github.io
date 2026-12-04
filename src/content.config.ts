@@ -10,6 +10,7 @@ export const figureNames = [
   'detect',
   'wildfire',
   'landslide',
+  'telepath',
 ] as const;
 
 export const kinds = ['research', 'system', 'early'] as const;
@@ -25,7 +26,7 @@ const projects = defineCollection({
     summary: z.string().min(1),
     year: z.string().min(1),
     kind: z.enum(kinds),
-    role: z.string().min(1),
+    role: z.string().min(1).optional(),
     team: z.array(z.string().min(1)).optional(),
     keywords: z.array(z.string().min(1)).min(1),
     stack: z.array(z.string().min(1)),

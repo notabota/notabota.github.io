@@ -11,18 +11,18 @@ const groups = kinds.map((kind) => ({
   kind,
   label: kindLabels[kind],
   items: entries.filter((entry) => entry.data.kind === kind).sort((a, b) => a.data.order - b.data.order),
-}));
+})).filter((group) => group.items.length > 0);
 ---
 
 <PageLayout
   title="Projects | Nguyen Vu Nguyen"
-  description="Research and engineering projects on language model safety, traffic monitoring, disaster alerts and accessibility."
+  description="Research and engineering projects on language model safety, traffic monitoring, disaster alerts, accessibility and laboratory robotics."
   current="projects"
   trail={[{ label: 'home', href: '/' }]}
   here="projects"
 >
   <h1 class="page-title">projects</h1>
-  <p class="intro">Research and engineering projects on language model safety, traffic monitoring, disaster alerts and accessibility.</p>
+  <p class="intro">Research and engineering projects on language model safety, traffic monitoring, disaster alerts, accessibility and laboratory robotics.</p>
   {
     groups.map((group) => (
       <section id={group.kind}>

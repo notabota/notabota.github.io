@@ -37,7 +37,7 @@ const files = data.media.flatMap((block) => (block.type === 'file' ? [{ ...block
     <dl class="title-block">
       <div><dt>year</dt><dd>{data.year}</dd></div>
       <div><dt>type</dt><dd>{kindLabels[data.kind]}</dd></div>
-      <div class="wide"><dt>role</dt><dd>{data.role}</dd></div>
+      {data.role && <div class="wide"><dt>role</dt><dd>{data.role}</dd></div>}
       {data.team && <div class="wide"><dt>team</dt><dd>{data.team.join(', ')}</dd></div>}
       {data.note && <div class="wide"><dt>note</dt><dd>{data.note}</dd></div>}
       {

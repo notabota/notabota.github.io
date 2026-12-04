@@ -10,4 +10,5 @@ export const figureLabels: Record<FigureName, string> = {
   detect: 'A high-mounted camera sees vehicles as a few pixels; super-resolution upscales the frame and a modified Detectron2 detects each vehicle',
   wildfire: 'Eight fire-detection devices, each with a sensing range, report to a backend; a fire spreads into the range of the nearest device, which detects it, and an automated alert is sent',
   landslide: 'A landslide risk heatmap on a map, a push alert, and directions from the user to the nearest safe point',
+  telepath: 'A camera image of a hand joined by a wireless link to a robot arm inside a circular workspace; 21 landmarks are tracked on the hand, the hand sets a target that the joints of the arm follow and a pinch closes the gripper, the arm stops at the workspace boundary when the target leaves it, joint angles and sensor readings are drawn as traces on a dashboard, a gesture selects one of three devices on a lab bench, a raised palm stops all three, and a taught motion is recorded and replayed',
 };
