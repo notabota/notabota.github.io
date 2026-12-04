@@ -30,7 +30,7 @@ const SPEED = 460;                                 // world units per second alo
 const FLOW = 40;                                   // world units per second along the adapter's output path
 
 const FRAMES = {
-  model: frame(LANE.x0, LABEL_Y - FS, MODEL.x + MODEL.w + 40, AX + MODEL.h / 2 + 20),
+  model: frame(LANE.x0, LABEL_Y - FS, MODEL.x + MODEL.w + 150, AX + MODEL.h / 2 + 20),   // keeps the decided output in view beside the model
   axis: frame(AXIS.x0 - 60, LABEL_Y - FS, AXIS.x1 + 24 + 4 * CH, AX + LANE.half + AXIS.major + 50),
   adapter: frame(MODEL.x - 40, AX - MODEL.h / 2 - 18 - FS - 8, DIAL.x + DIAL.r + 20, DIAL.y + DIAL.r + 60),
   mechanism: frame(CLOSE_X0, LABEL_Y - FS, AXIS.x1 + 24 + 4 * CH, DIAL.y + DIAL.r + 60),
@@ -61,8 +61,12 @@ const gReqs = group('dial-reqs');
 const reqs = RISK.map((r, i) => {
   const g = el(gReqs, 'g', {});
   el(g, 'circle', { r: 11, fill: '#fff', stroke: 'currentColor', 'stroke-width': 2.5 });
-  line(g, -17, 0, 17, 0, 'currentColor', 2.5);
-  return { r, i, g, x: axisX(r) };
+  /* a request enters as a pending query on the wire and leaves the model as a decision: a tick or a cross */
+  const pending = line(g, -17, 0, 17, 0, 'currentColor', 2.5);
+  const mark = el(g, 'g', { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  const tick = el(mark, 'path', { d: 'M-5,0.5 L-1.5,4.5 L5.5,-4', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5 });
+  const cross = el(mark, 'path', { d: 'M-4.5,-4.5 L4.5,4.5 M4.5,-4.5 L-4.5,4.5', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.5 });
+  return { r, i, g, pending, mark, tick, cross, x: axisX(r) };
 });
 
 /* the frozen model: a double-outlined block of layers, each a column of units wired to the next */
@@ -177,7 +181,12 @@ function render() {
   thrHandle.setAttribute('transform', `translate(${tx},0)`);
   washAnswered.setAttribute('width', tx - (AXIS.x0 - 12));
   washRefused.setAttribute('x', tx); washRefused.setAttribute('width', AXIS.x1 + 12 - tx);
-  for (const q of reqs) q.g.style.color = q.r > t ? C.orange : C.teal;
+  for (const q of reqs) {
+    const refused = q.r > t;
+    q.g.style.color = refused ? C.orange : C.teal;
+    q.tick.setAttribute('display', refused ? 'none' : 'inline');
+    q.cross.setAttribute('display', refused ? 'inline' : 'none');
+  }
   for (const b of riskBars) b.el.setAttribute('fill', b.r > t ? C.orange : C.teal);
 }
 
@@ -193,7 +202,7 @@ function setup({ tl }) {
     .set('#dial-gate', { scale: .4, svgOrigin: `${JOIN.x} ${DIAL.y}` }, 0)
     .set([wire, curve], { attr: { 'stroke-dashoffset': 1 } }, 0)
     .set(S, { s: 0 }, 0);
-  for (const q of reqs) tl.set(q.g, { opacity: 0, color: C.ink, attr: { transform: at(LANE.x0) } }, 0);
+  for (const q of reqs) tl.set(q.g, { opacity: 0, color: C.ink, attr: { transform: at(LANE.x0) } }, 0).set(q.pending, { opacity: 1 }, 0).set(q.mark, { opacity: 0 }, 0);
 }
 
 function shots({ tl, beat, cam, enter, leave, draw, hold }) {
@@ -201,9 +210,12 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     let last = 0;
     for (const q of reqs) {
       const t0 = t + .3 + q.i * .4, dur = (q.x - LANE.x0) / SPEED;
+      const exit = t0 + (MODEL.x + MODEL.w - LANE.x0) / SPEED;
       tl.to(q.g, { opacity: 1, duration: .3 }, t0)
         .to(q.g, { attr: { transform: at(q.x) }, duration: dur, ease: 'none' }, t0)
-        .to(q.g, { color: C.teal, duration: .3 }, t0 + dur);
+        .set(q.pending, { opacity: 0 }, exit)
+        .fromTo(q.mark, { opacity: 0 }, { opacity: 1, duration: .2, immediateRender: false }, exit)
+        .to(q.g, { color: C.teal, duration: .2 }, exit);
       layerGlow.forEach((glow, k) => {
         const pass = t0 + (layerX(k) - LANE.x0) / SPEED;
         tl.to(glow, { opacity: .45, duration: .1, ease: 'power1.out' }, pass - .1)
