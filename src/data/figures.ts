@@ -7,7 +7,7 @@ export const figureLabels: Record<FigureName, string> = {
   veract: 'Eight panels in two rows show the neural and symbolic layers of VerAct: a language model proposes a transfer, a Z3 solver checks it against a daily limit encoded as a formula, a satisfiable transfer is executed and an unsatisfiable one is returned to the model with its unsat core, and bar charts compare task success and violations with and without the solver',
   traffix: 'An IoT device on a city camera detects, tracks, counts and times vehicles in four stages, and a platform receives events from 21 cameras, stores them, monitors and forecasts congestion on city routes, and shows a 27% lower accident rate',
   s2s: 'Two phones joined by a QR code; speech becomes signing by a 3D character, and signing is recognised and spoken',
-  detect: 'A high-mounted camera sees vehicles as a few pixels; super-resolution upscales the frame and a modified Detectron2 detects each vehicle',
+  detect: 'A high-mounted camera sees vehicles as a few pixels; Real-ESRGAN upscales the frame, and six Detectron2 stages show the modified settings (input up to 1080 by 1920, 1024 pyramid channels, anchor sizes 12 to 68 with six aspect ratios, a focal objectness loss, semantic stride 2, score threshold 0.5) before each vehicle is detected',
   wildfire: 'Eight fire-detection devices report to a backend; the device nearest a fire detects it and an automated alert is sent',
   landslide: 'A landslide risk heatmap on a map, a push alert, and directions from the user to the nearest safe point',
   pdas: 'Spoken screening questions, a read-aloud test whose transcript is compared with the text, eye tracking during reading, and a dashboard record',
