@@ -6,7 +6,7 @@ export const figureLabels: Record<FigureName, string> = {
   dial: 'Requests ranked by risk pass through a frozen language model; a low-rank adapter scaled by one control value adds its output to the model\'s hidden state and refuses the requests in order of risk as the value rises, while the change it makes stays within a bound computed from its weights',
   veract: 'A language model proposes moves on a grid; unchecked, one move enters a restricted area; with a Z3 solver checking each move first, the unsafe move is refused and the agent reaches the goal',
   traffix: 'An IoT device on a city camera detects and tracks the vehicles at a junction and counts those that pass, then the view widens to 21 cameras across the city with monitored, congested and forecast routes',
-  s2s: 'Two phones joined by a QR code; speech becomes signing by a 3D character, and signing is recognised and spoken',
+  s2s: 'Two phones joined by a QR code; speech passes through speech recognition, ASL grammar, sign script and IK retargeting to a signing 3D character, and signing passes through body tracking, sign segmentation, sign recognition and speech synthesis to be spoken aloud',
   detect: 'A high-mounted camera sees vehicles as a few pixels; super-resolution upscales the frame and a modified Detectron2 detects each vehicle',
   wildfire: 'Eight fire-detection devices, each with a sensing range, report to a backend; a fire spreads into the range of the nearest device, which detects it, and an automated alert is sent',
   landslide: 'A landslide risk heatmap on a map, a push alert, and directions from the user to the nearest safe point',
