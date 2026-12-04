@@ -51,7 +51,7 @@ const ROW = {
   bottom: CY + CELL.h / 2 + LABEL.off + LABEL.cap + LABEL.leading + LABEL.descent,
 };
 
-const WAVE = [.35, .6, .9, .5, .75, 1, .65, .85, .45, .7, .4, .55, .3], WSTEP = 9;
+const WAVE = [.35, .6, .9, .5, .75, 1, .65, .85, .45, .7, .4, .55, .3], WSTEP = 9, WBAR = 5;
 const IN = { half: 56 };                                     // the spoken waveform, centred on screen A
 const OUT = { spk: SA.y + 58, s: .6, y: SA.y + 164, half: 44, step: .09 };   // the speaker glyph and the played waveform under it; step: seconds per bar
 const HAND = { s: 1.25, wrist: [BC - 1, CY + 52], width: 14, swing: 9, lag: .07, vf: { w: 116, h: 176 } };   // lag: seconds the landmarks run behind the hand
@@ -92,10 +92,7 @@ const corners = (p, cx, cy, w, h, color, L = VF.tick) => {
   const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
   return stroked(p, `M${x0},${y0 + L} V${y0} H${x0 + L} M${x1 - L},${y0} H${x1} V${y0 + L} M${x1},${y1 - L} V${y1} H${x1 - L} M${x0 + L},${y1} H${x0} V${y1 - L}`, color, 2.5);
 };
-const waveBars = (p, cx, cy, half, heights, stroke, step = WSTEP) => heights.map((h, k) => {
-  const x = cx - (heights.length - 1) * step / 2 + k * step;
-  return line(p, x, cy - half * h, x, cy + half * h, stroke, 2.5, { 'stroke-linecap': 'round' });
-});
+const waveBars = (p, cx, cy, half, heights, fill, step = WSTEP, bar = WBAR) => heights.map((h, k) => el(p, 'rect', { x: cx - (heights.length - 1) * step / 2 + k * step - bar / 2, y: cy - half * h, width: bar, height: 2 * half * h, rx: bar / 2, fill }));
 const block = (p, x, y, color, marked, w = BLK.w) => el(p, 'rect', { x: x - w / 2, y: y - BLK.h / 2, width: w, height: BLK.h, rx: 3, fill: marked ? color : '#fff', 'fill-opacity': marked ? TINT : 1, stroke: color, 'stroke-width': 1.5 });
 
 /* a fixed bit pattern for the illustrative code: three finder squares, a clear separator, deterministic fill */
@@ -109,12 +106,12 @@ const qrOn = (i, j) => {
   return u >= 0 && v >= 0 && u < F && v < F && Math.min(u, v, F - 1 - u, F - 1 - v) !== 1;
 };
 /* the cells of each finder square, and the data modules column by column; a module is an outlined square */
-function drawQR(p, cx, cy, cell, color, width) {
+function drawQR(p, cx, cy, cell, color) {
   const x = cx - cell * QR.n / 2, y = cy - cell * QR.n / 2, finders = FINDERS.map(() => []), modules = [];
   for (let i = 0; i < QR.n; i++) for (let j = 0; j < QR.n; j++) {
     if (!qrOn(i, j)) continue;
     const f = finderAt(i, j);
-    (f < 0 ? modules : finders[f]).push(el(p, 'rect', { x: x + i * cell + 1 + width / 2, y: y + j * cell + 1 + width / 2, width: cell - 2 - width, height: cell - 2 - width, fill: '#fff', stroke: color, 'stroke-width': width }));
+    (f < 0 ? modules : finders[f]).push(el(p, 'rect', { x: x + i * cell + 1, y: y + j * cell + 1, width: cell - 2, height: cell - 2, fill: color }));
   }
   return { finders, modules };
 }
@@ -122,7 +119,7 @@ const gQR = group('s2s-qr');
 const CODE = { x: MID - QR.size / 2 - QR.margin, y: CY - QR.size / 2 - QR.margin, w: QR.size + 2 * QR.margin };
 el(gQR, 'rect', { x: CODE.x, y: CODE.y, width: CODE.w, height: CODE.w, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
 el(gQR, 'rect', { x: CODE.x + 6, y: CODE.y + 6, width: CODE.w - 12, height: CODE.w - 12, fill: 'none', stroke: C.ink, 'stroke-width': 1 });
-const code = drawQR(gQR, MID, CY, QR.cell, C.ink, 2);
+const code = drawQR(gQR, MID, CY, QR.cell, C.ink);
 const codeTag = label(gQR, MID, CY + QR.size / 2 + 50, 'QR code', C.ink, 'middle');
 const codeParts = [...code.finders.flat(), ...code.modules, codeTag];
 
@@ -169,7 +166,7 @@ const words = SLOT.map((x, k) => block(speech[0].icon, x, HEARD.words, C.cobalt,
 
 /* ASL grammar: one mark per grammar rule, and the words taking sign order */
 const RULES = { n: 5, y: -58, size: 12, pitch: 22, row: 22 };
-const ruleMarks = Array.from({ length: RULES.n }, (_, k) => el(speech[1].icon, 'rect', { x: (k - (RULES.n - 1) / 2) * RULES.pitch - RULES.size / 2, y: RULES.y - RULES.size / 2, width: RULES.size, height: RULES.size, rx: 2, fill: '#fff', stroke: C.rule, 'stroke-width': 1.5 }));
+const ruleMarks = Array.from({ length: RULES.n }, (_, k) => el(speech[1].icon, 'rect', { x: (k - (RULES.n - 1) / 2) * RULES.pitch - RULES.size / 2, y: RULES.y - RULES.size / 2, width: RULES.size, height: RULES.size, rx: 2, fill: '#fff', stroke: C.cobalt, 'stroke-width': 1.5 }));
 const ordered = SLOT.map((x, k) => ({ r: block(speech[1].icon, x, RULES.row, C.cobalt, k === 0), dx: SLOT[SIGN_SLOT[k]] - x, back: SIGN_SLOT[k] > k }));
 
 /* sign script: each sign in sign order is looked up as a line of notation symbols for its hand shape, its
@@ -248,7 +245,7 @@ stroked(gRec, `M-6,${REC.y + REC.h + 8} L0,${REC.y + REC.h + 15} L6,${REC.y + RE
 const scores = REC.rows.map((y, k) => {
   line(gRec, REC.x0, y, REC.x0 + REC.run, y, C.rule, 1);
   return { tick: el(gRec, 'rect', { x: REC.x0 - 26, y: y - REC.bar / 2, width: REC.bar, height: REC.bar, rx: 2, fill: C.violet, 'fill-opacity': 0, stroke: C.violet, 'stroke-width': 1.5 }),
-    bar: el(gRec, 'rect', { x: REC.x0, y: y - REC.bar / 2, width: REC.run * REC.scores[k], height: REC.bar, rx: 2, fill: '#fff', stroke: C.grey, 'stroke-width': 1.5 }) };
+    bar: el(gRec, 'rect', { x: REC.x0, y: y - REC.bar / 2, width: REC.run * REC.scores[k], height: REC.bar, rx: 2, fill: C.rule }) };
 });
 
 /* speech synthesis: joining words turn the recognised signs into a sentence, one of four voice tones is
@@ -258,7 +255,7 @@ const gSay = sign[3].icon;
 SLOT.forEach(x => block(gSay, x, SAY.y, C.violet, false, SAY.w));
 const joins = SLOT.slice(1).map((x, k) => block(gSay, (x + SLOT[k]) / 2, SAY.y, C.grey, false, SAY.join));
 const toneX = k => (k - (SAY.tones - 1) / 2) * SAY.pitch;
-const tones = Array.from({ length: SAY.tones }, (_, k) => el(gSay, 'circle', { cx: toneX(k), cy: SAY.toneY, r: SAY.r, fill: C.violet, 'fill-opacity': 0, stroke: C.violet, 'stroke-width': 1.5 }));
+const tones = Array.from({ length: SAY.tones }, (_, k) => el(gSay, 'circle', { cx: toneX(k), cy: SAY.toneY, r: SAY.r, fill: '#fff', stroke: C.violet, 'stroke-width': 1.5 }));
 const chooser = el(gSay, 'circle', { cx: toneX(0), cy: SAY.toneY, r: SAY.r + 4, fill: 'none', stroke: C.ink, 'stroke-width': 1.5 });
 const voiced = waveBars(gSay, 0, SAY.wave, SAY.half, WAVE, C.violet);
 
@@ -291,7 +288,7 @@ function phone(p, x, who, outer) {
 /* the scan: a viewfinder with the code on a screen and a dashed sight line to the code, which turn teal once
    the two phones are joined */
 function scan(p, cx, x1, x2) {
-  return { sight: line(p, x1, CY, x2, CY, C.cobalt, 2, { 'stroke-dasharray': '6 6' }), finder: corners(p, cx, CY, VF.w, VF.h, C.cobalt), cells: Object.values(drawQR(p, cx, CY, QR.mini, C.cobalt, 1)).flat(2) };
+  return { sight: line(p, x1, CY, x2, CY, C.cobalt, 2, { 'stroke-dasharray': '6 6' }), finder: corners(p, cx, CY, VF.w, VF.h, C.cobalt), cells: Object.values(drawQR(p, cx, CY, QR.mini, C.cobalt)).flat(2) };
 }
 const gPhoneA = group('s2s-phoneA');
 const whoA = phone(gPhoneA, A.x, 'hearing person', 'start');
@@ -368,9 +365,10 @@ function setup({ tl }) {
     .set([gQR, whoA, whoB], { opacity: 1 }, 0)
     .set(codeParts, { opacity: 0 }, 0)
     .set(gSideB, { x: JOINED }, 0)
-    .set([...scanned.cells, ...scanned.strokes], { attr: { stroke: C.cobalt } }, 0)
+    .set(scanned.cells, { attr: { fill: C.cobalt } }, 0)
+    .set(scanned.strokes, { attr: { stroke: C.cobalt } }, 0)
     .set(gAvatar, { x: 0 }, 0)
-    .set([...stages, ...lanes.flatMap(l => l.cells)].flatMap(s => s.outline), { attr: { stroke: C.grey } }, 0)
+    .set([...stages, ...lanes.flatMap(l => l.cells)].flatMap(s => s.outline), { attr: { fill: C.rule } }, 0)
     .set(stages.map(s => s.outline[0]), { attr: { 'stroke-width': 2 } }, 0)
     .set(stages.map(s => s.text), { attr: { fill: C.grey } }, 0)
     .set(stages.map(s => s.icon), { opacity: DIM }, 0)
@@ -378,7 +376,7 @@ function setup({ tl }) {
     .set(heard.flat(), Object.assign({ scaleY: .15 }, centred), 0)
     .set(heardMarks, { attr: { stroke: C.rule } }, 0)
     .set(words, Object.assign({ scale: 0 }, centred), 0)
-    .set(ruleMarks, { attr: { stroke: C.rule } }, 0)
+    .set(ruleMarks, { attr: { fill: '#fff' } }, 0)
     .set(ordered.map(o => o.r), { x: 0, y: 0 }, 0)
     .set(lookups.map(l => l.gloss), { attr: { 'stroke-width': 1.5 } }, 0)
     .set(lookups.flatMap(l => l.symbols), { attr: { 'stroke-dashoffset': 1 } }, 0)
@@ -395,10 +393,10 @@ function setup({ tl }) {
     .set(scores.map(s => s.bar), { scaleX: 0, transformOrigin: '0% 50%', attr: { stroke: C.grey } }, 0)
     .set(scores.map(s => s.tick), { attr: { 'fill-opacity': 0 } }, 0)
     .set(joins, Object.assign({ scale: 0 }, centred), 0)
-    .set(tones, { attr: { 'fill-opacity': 0 } }, 0)
+    .set(tones, { attr: { fill: '#fff' } }, 0)
     .set(chooser, { x: 0 }, 0)
     .set(voiced, Object.assign({ scaleY: .12 }, centred), 0)
-    .set(played, Object.assign({ scaleY: .12, attr: { stroke: C.rule } }, centred), 0)
+    .set(played, Object.assign({ scaleY: .12, attr: { fill: C.rule } }, centred), 0)
     .set(playhead, { x: 0, opacity: 0 }, 0)
     .set(arcs, { opacity: 1 }, 0)
     .set(armL, { rotation: 0, svgOrigin: `${ELB.l[0]} ${ELB.l[1]}` }, 0)
@@ -458,7 +456,8 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
     cam(t, FRAMES.wide, MOVE);
     enter(t + 1.0, [gPhoneA, gPhoneB], .6);
     enter(t + 1.7, [gScanA, gScanB], .5);
-    tl.to([...scanned.cells, ...scanned.strokes], { attr: { stroke: C.teal }, duration: .4, ease: 'power1.inOut' }, t + 2.8);
+    tl.to(scanned.cells, { attr: { fill: C.teal }, duration: .4, ease: 'power1.inOut' }, t + 2.8)
+      .to(scanned.strokes, { attr: { stroke: C.teal }, duration: .4, ease: 'power1.inOut' }, t + 2.8);
     return 3.2;
   });
 
@@ -480,7 +479,7 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
     /* ASL grammar: the rules apply one by one while the words take sign order; a word that moves back drops
        below the row to pass the others */
     const rulesAt = light(hop(wordsAt + words.length * EACH + .2, speech[0], speech[1]), speech[1]);
-    tl.to(ruleMarks, { attr: { stroke: C.cobalt }, duration: .2, ease: 'power1.out', stagger: .14 }, rulesAt + .1);
+    tl.to(ruleMarks, { attr: { fill: C.cobalt }, duration: .2, ease: 'power1.out', stagger: .14 }, rulesAt + .1);
     const reorder = rulesAt + .35, DROP = BLK.h + BLK.gap;
     ordered.forEach(o => {
       if (o.back) tl.to(o.r, { y: DROP, duration: .25, ease: 'power2.inOut' }, reorder)
@@ -545,13 +544,12 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
       .to(windowBox, { y: SWEEP.y, duration: .1, ease: 'sine.inOut' }, seenAt + .4)
       .to(windowBox, { x: 0, duration: .3, ease: 'sine.inOut' }, seenAt + .5)
       .to(scores.map(s => s.bar), { scaleX: 1, duration: .45, ease: 'power2.out', stagger: .06 }, seenAt + .6)
-      .to(scores[REC.best].bar, { attr: { stroke: C.violet }, duration: .2, ease: 'power1.out' }, seenAt + 1.1)
-      .to(scores[REC.best].tick, { attr: { 'fill-opacity': TINT }, duration: .2, ease: 'power1.out' }, seenAt + 1.1);
+      .to([scores[REC.best].bar, scores[REC.best].tick], { attr: { fill: C.violet }, duration: .2, ease: 'power1.out' }, seenAt + 1.1);
     /* speech synthesis: joining words complete the sentence, a voice tone is chosen and the waveform rises */
     const saidAt = light(hop(seenAt + 1.3, sign[2], sign[3]), sign[3]);
     tl.to(joins, { scale: 1, duration: .3, ease: 'back.out(2)', stagger: .1 }, saidAt + .1)
       .to(chooser, { x: toneX(SAY.tone) - toneX(0), duration: .4, ease: 'power2.inOut' }, saidAt + .4)
-      .to(tones[SAY.tone], { attr: { 'fill-opacity': TINT }, duration: .2, ease: 'power1.out' }, saidAt + .8)
+      .to(tones[SAY.tone], { attr: { fill: C.violet }, duration: .2, ease: 'power1.out' }, saidAt + .8)
       .to(voiced, { scaleY: 1, duration: .25, ease: 'power2.out', stagger: .03 }, saidAt + .9);
     const arrived = travel(saidAt + 1.2, edge(sign[3], -1), A.x + PH.w);
     /* the playhead crosses the waveform on the phone and each bar it passes sounds */
@@ -559,14 +557,14 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
     tl.set(playhead, { opacity: 1 }, play)
       .fromTo(playhead, { x: 0 }, { x: PLAY.run, duration: d, ease: 'none', immediateRender: false }, play)
       .set(playhead, { opacity: 0 }, play + d)
-      .to(played, { scaleY: 1, attr: { stroke: C.cobalt }, duration: .25, ease: 'power2.out', stagger: OUT.step }, play)
+      .to(played, { scaleY: 1, attr: { fill: C.cobalt }, duration: .25, ease: 'power2.out', stagger: OUT.step }, play)
       .to(arcs, { opacity: .15, duration: .25, ease: 'sine.inOut', yoyo: true, repeat: 3, stagger: .12 }, play);
     return play + d + .25 - t;
   });
 
   /* one exchange: a message crosses each lane at once and each small cell takes its row's colour as the message
      reaches it; on arrival the character signs and the speaker plays. Returns when both have finished. */
-  const QUIET = { scaleY: .12, attr: { stroke: C.rule }, duration: .3, ease: 'power2.in' };
+  const QUIET = { scaleY: .12, attr: { fill: C.rule }, duration: .3, ease: 'power2.in' };
   const exchange = (t, pose) => {
     lanes.forEach((lane, i) => {
       tl.set(tokens[i], { opacity: 1, attr: { transform: at(lane.from, lane.y) } }, t)
@@ -580,7 +578,7 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
       });
     });
     const arrived = t + TALK.cross;
-    tl.to(played, { scaleY: 1, attr: { stroke: C.cobalt }, duration: .25, ease: 'power2.out', stagger: .03 }, arrived)
+    tl.to(played, { scaleY: 1, attr: { fill: C.cobalt }, duration: .25, ease: 'power2.out', stagger: .03 }, arrived)
       .to(arcs, { opacity: .15, duration: .2, ease: 'sine.inOut', yoyo: true, repeat: 1, stagger: .1 }, arrived);
     return stroke(arrived, pose) + TRAIL.settle;
   };

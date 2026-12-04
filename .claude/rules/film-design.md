@@ -7,9 +7,13 @@ drawn mechanisms and motion, never through decoration.
 - Colour: only the palette `C` in `src/scripts/films/runtime.js`, plus white and `none`. Each hue keeps its meaning
   across films (cobalt for the system and its control, teal for an accepted or safe result, orange and rose for risk,
   refusal or failure, violet for a language model, grey and rule for context). No other hex value.
-- Fill: white, `C.pale`, or one palette hue at a single flat low opacity for a highlighted region. Hatching patterns
+- Fill of a region or an object: white, `C.pale`, or one palette hue at a single flat low opacity for a highlight. Hatching patterns
   mark restricted or high-risk areas. No gradients, no shading tiers that fake volume, no texture.
-- Symbols: objects and icons (a flame, a device, a person, a phone) are drawn as outlines at the house stroke widths, never as solid or two-tone filled pictograms. A state such as fire or danger is shown by the outline's hue, a flat low-opacity region or hatching, or a drawn mechanism (a heat front, a range ring); only point markers such as nodes and landmarks are small solid dots.
+- Symbols: an object or icon that stands for a thing (a flame, a device, a person, a phone, a building) is drawn as an
+  outline at the house stroke widths, never as a solid or two-tone filled pictogram. A state such as fire or danger is
+  shown by the outline's hue, a flat low-opacity region or hatching, or a drawn mechanism (a heat front, a range ring).
+  A mark that is solid by nature keeps its solid fill: QR modules, waveform and score bars, pixels, a ticked rule or
+  chosen option, and point markers such as nodes and landmarks.
 - Depth: none. No drop shadows or offset copies of a shape, no thickness plates, bevels, knurling or 3D surfaces, no
   SVG filters (blur, glow). Objects are outlines at the house stroke widths.
 - Detail: crafted, detailed drawing is welcome when it tells a technical viewer something about the system (a layer,
