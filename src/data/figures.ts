@@ -4,7 +4,7 @@ export type FigureName = (typeof figureNames)[number];
 
 export const figureLabels: Record<FigureName, string> = {
   dial: 'Six numbered panels trace DIAL: requests cross a frozen language model, an adapter multiplies a learned gate, tanh(c/T) of the control value c and a direction read from the last hidden state, the product is zero at c = 0 and is added before the output layer, requests ranked by risk are refused highest risk first as c rises, and a log-log plot shows the hidden-state change staying under 0.504 while FiLM reaches 534 times that at |c| = 10,000',
-  veract: 'A language model proposes moves on a grid; unchecked, one move enters a restricted area; with a Z3 solver checking each move first, the unsafe move is refused and the agent reaches the goal',
+  veract: 'Eight panels in two rows show VerAct's neural and symbolic layers: a language model proposes a transfer, a Z3 solver checks it against a daily limit encoded as a formula, a satisfiable transfer is executed and an unsatisfiable one is returned to the model with its unsat core, and bar charts compare task success and violations with and without the solver',
   traffix: 'An IoT device on a city camera detects the vehicles at a junction, then the view widens to 21 cameras across the city with congested and forecast routes',
   s2s: 'Two phones joined by a QR code; speech becomes signing by a 3D character, and signing is recognised and spoken',
   detect: 'A high-mounted camera sees vehicles as a few pixels; super-resolution upscales the frame and a modified Detectron2 detects each vehicle',
