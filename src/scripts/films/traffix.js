@@ -418,7 +418,11 @@ function reset(tl, t) {
     .set(stopped.box, { attr: { stroke: C.teal } }, t);
 }
 
-function setup({ tl }) {
+function setup({ tl, redraw }) {
+  redraw(renderCount);
+  redraw(renderSplit);
+  redraw(renderBar);
+  redraw(renderClock);
   tl.set(gStreet, { opacity: 1 }, 0).set(gMap, { opacity: 0 }, 0)
     .set([gTint, ...watched, ...dashes.flat(), ...rings, ...marks, incidentMark, camCount, congestedTag, forecastTag, gSignal, gPlot], { opacity: 0 }, 0)
     .set(congested, { attr: { 'stroke-dashoffset': 1 } }, 0)
@@ -427,11 +431,20 @@ function setup({ tl }) {
   reset(tl, 0);
 }
 
-function shots({ tl, beat, enter, leave, draw, hold }) {
+function shots({ tl, beat, enter, leave, draw, hold, redraw }) {
+  /* the camera is drawn by the latest move that has started; before the first, the opening frame stands */
+  const moves = [];
   const move = (at, from, to, dur) => {
-    const A = box(from), B = box(to), p = { k: 0 };
-    tl.fromTo(p, { k: 0 }, { k: 1, duration: dur, ease: 'expo.inOut', immediateRender: false, onUpdate: () => view(A, B, p.k) }, at);
+    const m = { at, A: box(from), B: box(to), p: { k: 0 } };
+    moves.push(m);
+    tl.fromTo(m.p, { k: 0 }, { k: 1, duration: dur, ease: 'expo.inOut', immediateRender: false }, at);
   };
+  redraw(() => {
+    const now = tl.time();
+    let current = null;
+    for (const m of moves) if (m.at <= now && (!current || m.at >= current.at)) current = m;
+    if (current) view(current.A, current.B, current.p.k);
+  });
   const MOVE = 1.4, ZOOM_MOVE = 2.2;
   const CUE = { turn: 0, west: 0 };                     // when the first turn and the first westbound crossing are counted
 
@@ -477,7 +490,7 @@ function shots({ tl, beat, enter, leave, draw, hold }) {
     const t1 = t + .4 + ZOOM_MOVE, each = .05;
     tl.to(marks, { opacity: 1, duration: .4, ease: 'expo.out', stagger: each }, t1);
     enter(t1, camCount, .4);
-    tl.fromTo(COUNT, { n: 0 }, { n: CAMERA_COUNT, duration: CAMERA_COUNT * each, ease: 'none', immediateRender: false, onUpdate: renderCount }, t1);
+    tl.fromTo(COUNT, { n: 0 }, { n: CAMERA_COUNT, duration: CAMERA_COUNT * each, ease: 'none', immediateRender: false }, t1);
     enter(t1 + INCIDENT_AT * each + .3, incidentMark, .4);
     tl.to(watched, { opacity: 1, duration: .4, ease: 'expo.out', stagger: .03 }, t1 + .5);
     const t2 = t1 + CAMERA_COUNT * each + .2;
@@ -497,7 +510,7 @@ function shots({ tl, beat, enter, leave, draw, hold }) {
   beat('It recommends signal timing changes to the city\'s operators.', t => {
     move(t, FRAMES.wide, FRAMES.district, MOVE);
     enter(t + MOVE, gSignal, .5);
-    tl.fromTo(SPLIT, { v: 0 }, { v: 1, duration: 1.2, ease: 'expo.inOut', immediateRender: false, onUpdate: renderSplit }, t + MOVE + .6);
+    tl.fromTo(SPLIT, { v: 0 }, { v: 1, duration: 1.2, ease: 'expo.inOut', immediateRender: false }, t + MOVE + .6);
     return MOVE + .6 + 1.2;
   });
 
@@ -505,7 +518,7 @@ function shots({ tl, beat, enter, leave, draw, hold }) {
     leave(t, [congested, ...dashes.flat(), congestedTag, forecastTag, ...watched, gSignal]);
     enter(t + .4, gTint, .6);
     enter(t + .6, gPlot, .5);
-    tl.fromTo(BARV, { v: 0 }, { v: 1, duration: 2.2, ease: 'power2.inOut', immediateRender: false, onUpdate: renderBar }, t + .6);
+    tl.fromTo(BARV, { v: 0 }, { v: 1, duration: 2.2, ease: 'power2.inOut', immediateRender: false }, t + .6);
     return .6 + 2.2;
   });
 
@@ -529,7 +542,7 @@ function shots({ tl, beat, enter, leave, draw, hold }) {
   const turning = movers.find(m => m.marks === CROSS.turn), westbound = movers.find(m => m.marks === CROSS.west);
   cue(FLOWS.east, turning, CROSS.turn[0], CUE.turn);
   cue(FLOWS.west, westbound, CROSS.west[0], CUE.west);
-  tl.fromTo(K, { t: 0 }, { t: 1, duration: LOOP.d, ease: 'none', immediateRender: false, onUpdate: renderClock }, 0);
+  tl.fromTo(K, { t: 0 }, { t: 1, duration: LOOP.d, ease: 'none', immediateRender: false }, 0);
 }
 
   const film = Film.run({ svg, sub, open: FRAMES.open, setup, shots });

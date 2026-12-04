@@ -360,7 +360,7 @@ const token = tokens[0];
 
 /* ---------- the shot ---------- */
 function setup({ tl }) {
-  const centred = { transformOrigin: '50% 50%' };
+  const centred = { transformOrigin: '50% 50%', smoothOrigin: false };
   tl.set([gPhoneA, gPhoneB, gScanA, gScanB, gRails, gSpeechWay, gSignWay, ...stages.map(s => s.g), gWave, gSpeak, gAvatar, gHand, gTalk, ...uses, ...tokens], { opacity: 0 }, 0)
     .set([gQR, whoA, whoB], { opacity: 1 }, 0)
     .set(codeParts, { opacity: 0 }, 0)
@@ -380,17 +380,17 @@ function setup({ tl }) {
     .set(ordered.map(o => o.r), { x: 0, y: 0 }, 0)
     .set(lookups.map(l => l.gloss), { attr: { 'stroke-width': 1.5 } }, 0)
     .set(lookups.flatMap(l => l.symbols), { attr: { 'stroke-dashoffset': 1 } }, 0)
-    .set(upperArm, { rotation: 0, svgOrigin: `${IK.s[0]} ${IK.s[1]}` }, 0)
-    .set(foreArm, { rotation: 0, svgOrigin: `${REST_ARM.e[0]} ${REST_ARM.e[1]}` }, 0)
+    .set(upperArm, { rotation: 0, svgOrigin: `${IK.s[0]} ${IK.s[1]}`, smoothOrigin: false }, 0)
+    .set(foreArm, { rotation: 0, svgOrigin: `${REST_ARM.e[0]} ${REST_ARM.e[1]}`, smoothOrigin: false }, 0)
     .set(target, { x: REST_ARM.w[0], y: REST_ARM.w[1], opacity: 0 }, 0)
-    .set(gMarks, { rotation: 0, svgOrigin: `${MARKS.wrist[0]} ${MARKS.wrist[1]}` }, 0)
+    .set(gMarks, { rotation: 0, svgOrigin: `${MARKS.wrist[0]} ${MARKS.wrist[1]}`, smoothOrigin: false }, 0)
     .set(clips.flatMap(c => c.frames), { attr: { 'fill-opacity': 0 } }, 0)
     .set(clips.map(c => c.g), { x: 0 }, 0)
     .set(clips.map(c => c.bracket), { opacity: 0 }, 0)
     .set(signal, { attr: { 'stroke-dashoffset': 1 } }, 0)
-    .set(cuts, { scaleY: 0, transformOrigin: '50% 0%' }, 0)
+    .set(cuts, { scaleY: 0, transformOrigin: '50% 0%', smoothOrigin: false }, 0)
     .set(windowBox, { x: 0, y: 0 }, 0)
-    .set(scores.map(s => s.bar), { scaleX: 0, transformOrigin: '0% 50%', attr: { fill: C.rule } }, 0)
+    .set(scores.map(s => s.bar), { scaleX: 0, transformOrigin: '0% 50%', smoothOrigin: false, attr: { fill: C.rule } }, 0)
     .set(scores.map(s => s.tick), { attr: { 'fill-opacity': 0 } }, 0)
     .set(joins, Object.assign({ scale: 0 }, centred), 0)
     .set(tones, { attr: { fill: '#fff' } }, 0)
@@ -399,9 +399,9 @@ function setup({ tl }) {
     .set(played, Object.assign({ scaleY: .12, attr: { fill: C.rule } }, centred), 0)
     .set(playhead, { x: 0, opacity: 0 }, 0)
     .set(arcs, { opacity: 1 }, 0)
-    .set(armL, { rotation: 0, svgOrigin: `${ELB.l[0]} ${ELB.l[1]}` }, 0)
-    .set([armR, ...trail], { rotation: 0, svgOrigin: `${ELB.r[0]} ${ELB.r[1]}` }, 0)
-    .set(gHandShape, { rotation: 0, svgOrigin: `${HAND.wrist[0]} ${HAND.wrist[1]}` }, 0)
+    .set(armL, { rotation: 0, svgOrigin: `${ELB.l[0]} ${ELB.l[1]}`, smoothOrigin: false }, 0)
+    .set([armR, ...trail], { rotation: 0, svgOrigin: `${ELB.r[0]} ${ELB.r[1]}`, smoothOrigin: false }, 0)
+    .set(gHandShape, { rotation: 0, svgOrigin: `${HAND.wrist[0]} ${HAND.wrist[1]}`, smoothOrigin: false }, 0)
     .set(tokens, { color: C.ink, attr: { transform: at(A.x + PH.w, CY) } }, 0);
 }
 

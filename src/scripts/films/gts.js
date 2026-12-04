@@ -298,7 +298,8 @@ function render() {
 }
 
 /* ---------- the shot ---------- */
-function setup({ tl }) {
+function setup({ tl, redraw }) {
+  redraw(render);
   tl.set([countTag, girdle, contours, bounds, ...joints, ...dots, gGauge], { opacity: 0 }, 0)
     .set([gView, gSig, gLive, gEye, gPlot, gLog, gDash, camTag], { opacity: 1 }, 0);
 }
@@ -391,7 +392,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
 
   /* one clock spans the loop and everything above is drawn from it */
   const d = tl.duration();
-  tl.fromTo(K, { t: 0 }, { t: d, duration: d, ease: 'none', immediateRender: false, onUpdate: render }, 0);
+  tl.fromTo(K, { t: 0 }, { t: d, duration: d, ease: 'none', immediateRender: false }, 0);
 }
 
   const film = Film.run({ svg, sub, open: FRAMES.main, setup, shots });

@@ -193,13 +193,15 @@ function render() {
 /* ---------- the shot ---------- */
 const at = x => `translate(${x},${AX})`;
 const threshold = [thr, thrHandle, '#dial-wash'];
-function setup({ tl }) {
+function setup({ tl, redraw }) {
+  redraw(render);
+  redraw(placeMarker);
   tl.set(['#dial-axis', refusedTag, '#dial-adapter', adaptTag, '#dial-add', '#dial-gate', flowIn, '#dial-dial', input, readout, ...threshold, '#dial-plot'], { opacity: 0 }, 0)
     .set(['#dial-lane', '#dial-model', '#dial-path'], { opacity: 1 }, 0)
-    .set('#dial-adapter', { scaleY: 0, svgOrigin: `${ADAPT.x} ${AX + MODEL.h / 2}` }, 0)
-    .set('#dial-dial', { scale: .5, svgOrigin: `${DIAL.x} ${DIAL.y}` }, 0)
-    .set('#dial-add', { scale: .4, svgOrigin: `${JOIN.x} ${AX}` }, 0)
-    .set('#dial-gate', { scale: .4, svgOrigin: `${JOIN.x} ${DIAL.y}` }, 0)
+    .set('#dial-adapter', { scaleY: 0, svgOrigin: `${ADAPT.x} ${AX + MODEL.h / 2}`, smoothOrigin: false }, 0)
+    .set('#dial-dial', { scale: .5, svgOrigin: `${DIAL.x} ${DIAL.y}`, smoothOrigin: false }, 0)
+    .set('#dial-add', { scale: .4, svgOrigin: `${JOIN.x} ${AX}`, smoothOrigin: false }, 0)
+    .set('#dial-gate', { scale: .4, svgOrigin: `${JOIN.x} ${DIAL.y}`, smoothOrigin: false }, 0)
     .set([wire, curve], { attr: { 'stroke-dashoffset': 1 } }, 0)
     .set(S, { s: 0 }, 0);
   for (const q of reqs) tl.set(q.g, { opacity: 0, color: C.ink, attr: { transform: at(LANE.x0) } }, 0).set(q.pending, { opacity: 1 }, 0).set(q.mark, { opacity: 0 }, 0);
@@ -253,13 +255,13 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     cam(t, FRAMES.mechanism, 1.4);
     enter(t + 1.0, [refusedTag, flowIn], .4);
     enter(t + 1.2, threshold, .4);
-    tl.to(S, { s: .7, duration: 3.6, ease: 'sine.inOut', onUpdate: render }, t + 1.4);
+    tl.to(S, { s: .7, duration: 3.6, ease: 'sine.inOut' }, t + 1.4);
     return 5.0;
   });
 
   hold();
   beat('A refused request stays refused as c keeps rising.', t => {
-    tl.to(S, { s: 1, duration: 2.6, ease: 'sine.inOut', onUpdate: render }, t);
+    tl.to(S, { s: 1, duration: 2.6, ease: 'sine.inOut' }, t);
     return 2.6;
   });
 
@@ -268,7 +270,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     cam(t, FRAMES.plot, 1.4);
     enter(t + .8, '#dial-plot', .5);
     draw(t + 1.3, curve, 2.0);
-    tl.fromTo(M, { k: 0 }, { k: 1, duration: 2.0, ease: 'power2.inOut', immediateRender: false, onUpdate: placeMarker }, t + 1.3);
+    tl.fromTo(M, { k: 0 }, { k: 1, duration: 2.0, ease: 'power2.inOut', immediateRender: false }, t + 1.3);
     return 3.3;
   });
 
@@ -276,7 +278,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     leave(t, '#dial-plot');
     enter(t + .8, '#dial-axis', .4);
     cam(t, FRAMES.mechanism, 1.4);
-    tl.to(S, { s: 0, duration: 3.6, ease: 'sine.inOut', onUpdate: render }, t + 1.4);
+    tl.to(S, { s: 0, duration: 3.6, ease: 'sine.inOut' }, t + 1.4);
     return 5.0;
   });
 

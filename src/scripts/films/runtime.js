@@ -60,7 +60,11 @@ export function run({ svg, sub, open, setup, shots, still }) {
   const tl = gsap.timeline({ repeat: -1, paused: true });
   let cursor = 0, held = still, holdNext = false;
   const beats = [];               // when each beat starts and when its motion has settled
+  const redraws = [];
   const api = {
+    /* Drawing derived from tweened values runs on every render of the timeline, so a loop or a jump to any time
+       draws from the values at that time. */
+    redraw: fn => { redraws.push(fn); },
     /* One beat: its caption appears now; `motion(t)` adds the beat's tweens from t and returns how long
        they run. The next beat starts once both the motion and the reading time have passed. */
     beat: (text, motion) => {
@@ -85,6 +89,8 @@ export function run({ svg, sub, open, setup, shots, still }) {
   tl.set(svg, { attr: { viewBox: open } }, 0);
   setup(api);
   shots(api);
+  tl.eventCallback('onUpdate', () => { for (const fn of redraws) fn(); });
   if (held === undefined) throw new Error('film has no still frame: pass `still` or call api.hold()');
-  return { tl, still: held, beats };
+  // a timeline holds one update callback, owned here; the page adds its own drawing through onRender
+  return { tl, still: held, beats, onRender: api.redraw };
 }

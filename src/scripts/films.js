@@ -12,7 +12,7 @@ function jump(tl, time) {
   tl.seek(time, false);
 }
 
-function stepRuler(figure, tl, beats, film) {
+function stepRuler(figure, tl, beats, film, onRender) {
   const bar = figure.querySelector('.steps');
   if (!bar) throw new Error(`Film "${figure.dataset.film}" has no step ruler element`);
   const steps = beats.filter((b) => b.text);
@@ -52,7 +52,7 @@ function stepRuler(figure, tl, beats, film) {
     steps.forEach((beat, k) => { if (beat.start <= t + 0.02) current = k; });
     buttons.forEach((button, k) => button.classList.toggle('on', k === current));
   }
-  tl.eventCallback('onUpdate', show);
+  onRender(show);
   return show;
 }
 
@@ -61,7 +61,7 @@ async function mount(figure) {
   const load = modules[`./films/${name}.js`];
   if (!load) throw new Error(`No film module for "${name}"`);
   const { default: build } = await load();
-  const { tl, still, beats } = build(figure.querySelector('svg'), figure.querySelector('figcaption'));
+  const { tl, still, beats, onRender } = build(figure.querySelector('svg'), figure.querySelector('figcaption'));
   if (import.meta.env.DEV) Object.assign(figure, { timeline: tl, beats, still });   // read by the film checks in the browser
   const toggle = figure.querySelector('.film-toggle');
   if (!toggle) throw new Error(`Film "${name}" has no pause button`);
@@ -71,7 +71,7 @@ async function mount(figure) {
     still: () => film.paused,
     resume: () => { if (!film.paused && film.inView) tl.play(); },
   };
-  const show = stepRuler(figure, tl, beats, film);
+  const show = stepRuler(figure, tl, beats, film, onRender);
   const label = () => { toggle.textContent = film.paused ? 'play' : 'pause'; toggle.setAttribute('aria-pressed', String(film.paused)); };
   toggle.addEventListener('click', () => {
     film.paused = !film.paused;

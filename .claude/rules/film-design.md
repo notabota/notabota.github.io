@@ -20,6 +20,10 @@ drawn mechanisms and motion, never through decoration.
   a wire, a node, a track, a range, a stage, how a part works). An element that is only there to look rich and says
   nothing is left out.
 - Motion: eased tweens that land and settle; one idea per beat.
+- Frames depend only on time: drawing derived from a tweened value is registered with `redraw`, never put in a
+  tween's `onUpdate`, and an `svgOrigin` is set once at scale 1 with `smoothOrigin: false`, so a loop or a step jump
+  shows the same frame as playing through.
 
 `tools/film-checks/style.js` checks the rendered films against the colour, gradient, filter and shadow rules, and
-`tools/film-checks/label_clearance.js` checks that every label sits clear of every stroke, rings and curves included.
+`tools/film-checks/label_clearance.js` checks that every label sits clear of every stroke, rings and curves included. `tools/film-checks/seek_purity.js`
+checks that a jump to every step, from every other step, shows the frame that playing through shows.

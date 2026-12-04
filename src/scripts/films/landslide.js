@@ -300,10 +300,13 @@ function render() {
 /* ---------- the shot ---------- */
 const SHOT_ONLY = [...projected, gKey, gNote, leader, gSpokes, gBlocked, gRoute, gSafe, closest, chosen, safeTag, gRing, gYou, gAlerts, count, gSensors, riskAhead, ...rain.measured, ...rain.forecast];
 
-function setup({ tl }) {
+function setup({ tl, redraw }) {
+  // each ping scales about its own sensor; the origin is set once, at scale 1, so every frame is independent of the last
+  for (const s of sensors) tl.set(s.ping, { scale: 1, svgOrigin: s.origin, smoothOrigin: false }, 0);
+  redraw(render);
   tl.set(SHOT_ONLY, { opacity: 0 }, 0)
     .set([gMap, gBuildings, gRoads, gSheet, gHeat, gContours, gChart], { opacity: 1 }, 0)
-    .set(bands, { opacity: 0, scale: .3, svgOrigin: `${HILL.x} ${HILL.y}` }, 0)
+    .set(bands, { opacity: 0, scale: .3, svgOrigin: `${HILL.x} ${HILL.y}`, smoothOrigin: false }, 0)
     .set(keySwatches, { opacity: 0 }, 0)
     .set([...contours, ...measured, riskNow, blockedRoad, leader, reveal], { attr: { 'stroke-dashoffset': 1 } }, 0)
     .set(sensors.map(s => s.g), { opacity: 0 }, 0)
@@ -311,18 +314,18 @@ function setup({ tl }) {
     .set(alerts.map(a => a.g), { opacity: 0 }, 0)
     .set(closed, { opacity: 0 }, 0)
     .set(gNote, { y: NOTE.slide }, 0)
-    .set(gRing, { scale: 0, svgOrigin: `${YOU[0]} ${YOU[1]}` }, 0)
+    .set(gRing, { scale: 0, svgOrigin: `${YOU[0]} ${YOU[1]}`, smoothOrigin: false }, 0)
     .set(spokes.flatMap(s => [s.line, s.head]), { opacity: 1 }, 0)
     .set(spokes.map(s => s.line), { attr: { x2: YOU[0], y2: YOU[1] } }, 0)
     .set(spokes.map(s => s.head), { attr: { cx: YOU[0], cy: YOU[1] } }, 0)
     .set(halo, { attr: { r: PIN.halo } }, 0)
-    .set(S, { share: 0, alerts: 0, onUpdate: render }, 0);
+    .set(S, { share: 0, alerts: 0 }, 0);
 }
 
 function shots({ tl, beat, cam, enter, leave, draw, hold }) {
   const MOVE = 1.4;
   /* a sensor sends a reading: a ring opens out from it and fades */
-  const ping = (t, s) => tl.fromTo(s.ping, { scale: 1, opacity: 1, svgOrigin: s.origin }, { scale: 3.2, opacity: 0, duration: .8, ease: 'power1.out', immediateRender: false }, t);
+  const ping = (t, s) => tl.fromTo(s.ping, { scale: 1, opacity: 1 }, { scale: 3.2, opacity: 0, duration: .8, ease: 'power1.out', immediateRender: false }, t);
 
   beat('Ground sensors along a slope measure soil moisture, tilt and rainfall.', t => {
     contours.forEach((c, k) => draw(t + .3 + k * .2, c, 1.2));
@@ -381,7 +384,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     leave(t + 2.5, [gRing, gSpokes]);
     tl.set(gBlocked, { opacity: 1 }, t + 2.8);
     draw(t + 2.8, blockedRoad, .6);
-    tl.fromTo(closed, { opacity: 0, scale: 1.8, svgOrigin: `${blockX + 11} ${YOU[1]}` }, { opacity: 1, scale: 1, duration: .4, ease: 'back.out(2)', immediateRender: false }, t + 3.4);
+    tl.fromTo(closed, { opacity: 0, scale: 1.8, svgOrigin: `${blockX + 11} ${YOU[1]}`, smoothOrigin: false }, { opacity: 1, scale: 1, duration: .4, ease: 'back.out(2)', immediateRender: false }, t + 3.4);
     return 4.0;
   });
 
@@ -392,7 +395,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     draw(t + .3, reveal, 1.4);
     tl.to(halo, { attr: { r: PIN.moving }, duration: .4, ease: 'sine.inOut' }, t + 1.5);
     const d = travelLength / SPEED;
-    tl.to(S, { share: 1, duration: d, ease: 'sine.inOut', onUpdate: render }, t + 1.9);
+    tl.to(S, { share: 1, duration: d, ease: 'sine.inOut' }, t + 1.9);
     enter(t + 1.9 + d, chosen, .3);
     enter(t + 2.1 + d, safeTag, .4);
     return 2.5 + d;
@@ -402,8 +405,8 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     enter(t + .2, count, .4);
     tl.set(gAlerts, { opacity: 1 }, t + .5);
     alerts.forEach((a, k) => {
-      tl.fromTo(a.g, { opacity: 0, scale: 1.8, svgOrigin: a.origin }, { opacity: 1, scale: 1, duration: .45, ease: 'back.out(2)', immediateRender: false }, t + .6 + k * .4);
-      tl.to(S, { alerts: k + 1, duration: .05, onUpdate: render }, t + .6 + k * .4);
+      tl.fromTo(a.g, { opacity: 0, scale: 1.8, svgOrigin: a.origin, smoothOrigin: false }, { opacity: 1, scale: 1, duration: .45, ease: 'back.out(2)', immediateRender: false }, t + .6 + k * .4);
+      tl.to(S, { alerts: k + 1, duration: .05 }, t + .6 + k * .4);
     });
     return .6 + (alerts.length - 1) * .4 + 1.0;
   });

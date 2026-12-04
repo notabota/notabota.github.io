@@ -319,7 +319,7 @@ function reset(tl, t) {
     .set([...tiles, overlap, ...footBoxes.map(b => b.path), ...panelBoxes.flatMap(b => [b.path, b.tag]), fitMark], { opacity: 0 }, t)
     .set(tiles, { attr: { 'stroke-width': 1.5 } }, t)
     .set(underTags, { opacity: 1 }, t)
-    .set(P, { x: FOOT.x, onUpdate: renderPass }, t)
+    .set(P, { x: FOOT.x }, t)
     .call(setStage('low resolution', C.grey), null, t);
   for (const b of footBoxes) tl.set(b.path, { attr: { transform: b.from } }, t);
   for (const [target, attr] of sweepAt(REVEAL.from)) tl.set(target, { attr }, t);
@@ -327,7 +327,9 @@ function reset(tl, t) {
   candidates.forEach((c, i) => tl.set(c, { opacity: 1, attr: boxAt(VIEW.sizes[i], VIEW.loose) }, t));
 }
 
-function setup({ tl }) {
+function setup({ tl, redraw }) {
+  redraw(renderPass);
+  redraw(renderTraffic);
   tl.set([gFoot, regionMark, pass, ...readouts.map(r => r.text), gPanelBack, gCrop, gSplit, gFine, gScan, gPanelFrame, gDet], { opacity: 0 }, 0)
     .set([gSide, gTiles, gFootBoxes, gPanelBoxes], { opacity: 1 }, 0);
   reset(tl, 0);
@@ -376,7 +378,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
     markers.forEach((m, i) => tl.to(m, { attr: { transform: at(TUNE[i][1]) }, duration: 1.2, ease: 'expo.inOut' }, from + i * .25));
     candidates.forEach((c, i) => tl.to(c, { attr: boxAt(VIEW.sizes[i], 1), duration: TUNING, ease: 'power2.inOut' }, from));
     leave(from + TUNING, candidates[0]);   // the box that fits is redrawn as a detection
-    tl.fromTo(fitMark, { scale: 1.4, transformOrigin: '50% 50%' }, { scale: 1, opacity: 1, duration: .4, ease: 'expo.out', immediateRender: false }, from + TUNING);
+    tl.fromTo(fitMark, { scale: 1.4, transformOrigin: '50% 50%', smoothOrigin: false }, { scale: 1, opacity: 1, duration: .4, ease: 'expo.out', immediateRender: false }, from + TUNING);
     return MOVE + .2 + TUNING + .4;
   });
 
@@ -387,7 +389,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
     tl.call(setStage('detected', C.teal), null, t + MOVE);
     leave(t + MOVE, underTags);                        // the grid clears where a class label is set
     panelBoxes.forEach((b, k) => {
-      tl.fromTo(b.path, { scale: 1.3, transformOrigin: '50% 50%' }, { scale: 1, opacity: 1, duration: .5, ease: 'expo.out', immediateRender: false }, t + MOVE + .1 + k * EACH);
+      tl.fromTo(b.path, { scale: 1.3, transformOrigin: '50% 50%', smoothOrigin: false }, { scale: 1, opacity: 1, duration: .5, ease: 'expo.out', immediateRender: false }, t + MOVE + .1 + k * EACH);
       enter(t + MOVE + .3 + k * EACH, b.tag, .4);
     });
     return MOVE + .3 + EACH * (panelBoxes.length - 1) + .4;
@@ -412,7 +414,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
     const PASS = 1.8;
     enter(t + .1, readouts.map(r => r.text), .4);
     enter(t + .4, pass, .2);
-    tl.fromTo(P, { x: FOOT.x }, { x: FOOT.x + FOOT.w, duration: PASS, ease: 'none', immediateRender: false, onUpdate: renderPass }, t + .4);
+    tl.fromTo(P, { x: FOOT.x }, { x: FOOT.x + FOOT.w, duration: PASS, ease: 'none', immediateRender: false }, t + .4);
     leave(t + .4 + PASS, pass);
     return .4 + PASS + .3;
   });
@@ -427,7 +429,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
 
   const d = tl.duration();
   LOOP.passes = Math.max(1, Math.round(d * SMALL.speed / (SIGHT[1] - SIGHT[0] + 80 + SMALL.w)));
-  tl.fromTo(K, { t: 0 }, { t: 1, duration: d, ease: 'none', immediateRender: false, onUpdate: renderTraffic }, 0);
+  tl.fromTo(K, { t: 0 }, { t: 1, duration: d, ease: 'none', immediateRender: false }, 0);
 }
 
   stage.textContent = 'low resolution';

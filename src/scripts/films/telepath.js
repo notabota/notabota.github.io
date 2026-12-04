@@ -295,14 +295,15 @@ function render() {
 }
 
 /* ---------- the shot ---------- */
-function setup({ tl }) {
+function setup({ tl, redraw }) {
+  redraw(render);
   tl.set([countTag, mode, gBones, ...dots, bounds, target, gPanel, gBench, recorded, replayed, ...stops.map(s => s.g), streams.b], { opacity: 0 }, 0)
     .set([gLink, gZone, gArm, gView, gHand, camTag, armTag, zoneTag, commandTag, telemetryTag, streams.a], { opacity: 1 }, 0)
     .set(boundary, { attr: { 'stroke-width': 2.5 } }, 0)
     .set([...traces, recorded, replayed], { attr: { 'stroke-dashoffset': 1 } }, 0)
     .set(cursor, { x: 0 }, 0)
     .set(chosen, { attr: { cx: NODES.a[0], cy: NODES.a[1] } }, 0);
-  for (const s of stops) tl.set(s.g, { scale: .4, svgOrigin: s.origin }, 0);
+  for (const s of stops) tl.set(s.g, { scale: .4, svgOrigin: s.origin, smoothOrigin: false }, 0);
 }
 
 function shots({ tl, beat, cam, enter, leave, hold }) {
@@ -428,7 +429,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
      spacings in one loop, so the loop has no cut */
   const d = tl.duration();
   RUN.flow = LINK.dot * Math.round(LINK.speed * running(d) / LINK.dot) / running(d);
-  tl.fromTo(K, { t: 0 }, { t: d, duration: d, ease: 'none', immediateRender: false, onUpdate: render }, 0);
+  tl.fromTo(K, { t: 0 }, { t: d, duration: d, ease: 'none', immediateRender: false }, 0);
 }
 
   const film = Film.run({ svg, sub, open: FRAMES.main, setup, shots });

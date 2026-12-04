@@ -185,7 +185,7 @@ function setup({ tl }) {
     .set(['#veract-grid', '#veract-try', '#veract-path', agent], { opacity: 1 }, 0)
     .set('#veract-model', { y: 0 }, 0)
     .set('#veract-solver', { y: 24 }, 0)
-    .set(barrier, { scaleY: 0, svgOrigin: `${SOLVER.x + SOLVER.w + 8} ${AX}` }, 0)
+    .set(barrier, { scaleY: 0, svgOrigin: `${SOLVER.x + SOLVER.w + 8} ${AX}`, smoothOrigin: false }, 0)
     .set(successClip, { attr: { width: 0 } }, 0)
     .set([...tries, ...moves].flatMap(m => [m.seg, m.miniSeg]).filter(Boolean), { attr: { 'stroke-dashoffset': 1 } }, 0)
     .set(candidates, { color: C.violet }, 0)

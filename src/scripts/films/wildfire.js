@@ -315,7 +315,10 @@ function render() {
 const at = p => `translate(${p[0]},${p[1]})`;
 const SHOT_ONLY = [gNet, gGateway, gwTag, gBE, gAlert, gRes, gFire, gRisk, gWind, gLegend, fixMark, ...orderTags, ...tokens, ...ranges];
 
-function setup({ tl }) {
+function setup({ tl, redraw }) {
+  // the flame pulses about its base; the origin is set once, at scale 1, so every frame is independent of the last
+  tl.set(gFlame, { scale: 1, svgOrigin: `${FIRE_AT[0]} ${FIRE_AT[1] + 10}`, smoothOrigin: false }, 0);
+  redraw(render);
   tl.set(SHOT_ONLY, { opacity: 0 }, 0)
     .set([gArea, gScale, gDev, gRange, gNode, gOrder, gFix], { opacity: 1 }, 0)
     .set(devs.flatMap(d => d.arcs).concat(nodeArcs), { opacity: 0, attr: { stroke: C.cobalt } }, 0)
@@ -330,9 +333,9 @@ function setup({ tl }) {
     .set(gauges.map(g => g.bar), { attr: { width: 0 } }, 0)
     .set([front, ...rings], { attr: round }, 0)
     .set(rings, { opacity: 0 }, 0)
-    .set(win, { scaleX: 0, svgOrigin: `${RES.x} ${RES.time}` }, 0)
+    .set(win, { scaleX: 0, svgOrigin: `${RES.x} ${RES.time}`, smoothOrigin: false }, 0)
     .set(winTag, { opacity: 0 }, 0)
-    .set(S, { acc: 0, onUpdate: render }, 0);
+    .set(S, { acc: 0 }, 0);
 }
 
 function shots({ tl, beat, cam, enter, leave, draw, hold }) {
@@ -412,7 +415,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
         const from = t0 + grow + i * .75, repeat = Math.floor((end - from) / 1.5) - 1;
         if (repeat >= 0) tl.fromTo(r, { attr: { rx: FRONT.start, ry: FRONT.start }, opacity: .9 }, { attr: { rx: FINAL, ry: FINAL }, opacity: 0, duration: 1.5, ease: 'power1.out', repeat, immediateRender: false }, from);
       });
-      tl.fromTo(gFlame, { scale: 1, svgOrigin: `${FIRE_AT[0]} ${FIRE_AT[1] + 10}` }, { scale: 1.16, duration: .35, ease: 'sine.inOut', yoyo: true, repeat: Math.floor((end - t) / .35) - 1, immediateRender: false }, t + .2);
+      tl.fromTo(gFlame, { scale: 1 }, { scale: 1.16, duration: .35, ease: 'sine.inOut', yoyo: true, repeat: Math.floor((end - t) / .35) - 1, immediateRender: false }, t + .2);
       for (const tree of charred) tl.to(tree.node, { attr: { stroke: C.rule }, duration: .3 }, end);
     };
     return t0 + grow + .9 - t;
@@ -431,7 +434,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     });
     draw(last + .2, fused, .6);
     fixArcs.forEach((a, i) => draw(last + .7 + i * .15, a, .6));
-    tl.fromTo(fixMark, { opacity: 0, scale: 1.8, svgOrigin: `${FIRE_AT[0]} ${FIRE_AT[1]}` }, { opacity: 1, scale: 1, duration: .5, ease: 'expo.out', immediateRender: false }, last + 1.5);
+    tl.fromTo(fixMark, { opacity: 0, scale: 1.8, svgOrigin: `${FIRE_AT[0]} ${FIRE_AT[1]}`, smoothOrigin: false }, { opacity: 1, scale: 1, duration: .5, ease: 'expo.out', immediateRender: false }, last + 1.5);
     return last + 2.1 - t;
   });
 
@@ -442,7 +445,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     tl.fromTo(windArrow, { attr: { x2: WIND.x + 12 } }, { attr: { x2: WIND.x + WIND.len }, duration: .7, ease: 'power2.out', immediateRender: false }, t + .3);
     /* the front advances downwind, and the zone at risk opens out ahead of it */
     tl.to(front, { attr: { cx: FIRE_AT[0] + FRONT.advance / 2, rx: FINAL + FRONT.advance / 2 }, duration: 1.6, ease: 'sine.inOut' }, t + .9);
-    tl.fromTo(gRisk, { opacity: 0, scaleX: .5, scaleY: .85, svgOrigin: `${FIRE_AT[0] - FINAL} ${FIRE_AT[1]}` }, { opacity: 1, scaleX: 1, scaleY: 1, duration: 1.4, ease: 'power2.out', immediateRender: false }, t + 1.1);
+    tl.fromTo(gRisk, { opacity: 0, scaleX: .5, scaleY: .85, svgOrigin: `${FIRE_AT[0] - FINAL} ${FIRE_AT[1]}`, smoothOrigin: false }, { opacity: 1, scaleX: 1, scaleY: 1, duration: 1.4, ease: 'power2.out', immediateRender: false }, t + 1.1);
     enter(t + 2.0, gLegend, .5);
     return 2.8;
   });
@@ -468,7 +471,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     for (const { k } of TRIGGERED) tl.to(devs[k].core, { attr: { fill: '#fff', stroke: C.ink }, duration: .3 }, t);
     cam(t, FRAMES.results, MOVE);
     enter(t + .6, gRes, .5);
-    tl.to(S, { acc: 98, duration: 1.8, ease: 'power2.out', onUpdate: render }, t + 1.6);
+    tl.to(S, { acc: 98, duration: 1.8, ease: 'power2.out' }, t + 1.6);
     tl.to(win, { scaleX: 1, duration: 1.0, ease: 'expo.out' }, t + 3.2);
     enter(t + 3.6, winTag, .4);
     return 4.0;
