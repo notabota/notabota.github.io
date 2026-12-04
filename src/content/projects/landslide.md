@@ -1,10 +1,10 @@
 ---
 title: "Landslide risk map"
-summary: "A map app shows landslide risk and guides residents to the nearest safe point."
+summary: "An early-warning system turns slope sensor readings and rainfall forecasts into a live risk map, alerts residents and routes them to the nearest safe point."
 year: "2025"
 kind: system
 role: "Developer"
-keywords: [landslide risk, early warning]
+keywords: [landslide risk, early warning, ground sensors, risk mapping, evacuation routing]
 stack: [Flutter, Firebase, Google Maps]
 figure: landslide
 links: []
@@ -18,4 +18,4 @@ media:
     caption: "The app in Vietnamese. Left: the route from the user's position to the nearest shelter. Right: the latest alerts, each with its distance and risk level (dangerous, warning, safe), and the distance to the nearest danger zone."
 ---
 
-The Flutter app overlays a risk heatmap on the map, sends alerts as push notifications, shows the user's current location and gives directions to the nearest safe point.
+Ground sensors along slopes measure soil moisture, tilt and rainfall. A risk model combines their readings with rainfall forecasts, projects soil moisture and slope movement from the forecast rain, and updates a live risk map. Residents inside a zone where the risk is rising receive an alert as a push notification, and the Flutter app routes them from their current location to the nearest safe point along roads that avoid high-risk slopes. Authorities see the same map with every active alert.

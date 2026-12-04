@@ -1,10 +1,10 @@
 ---
 title: "Wildfire alert system"
-summary: "A network of IoT fire sensors detects fires within 5 seconds and sends automated alerts."
+summary: "A mesh of solar-powered sensor nodes detects a forest fire within 5 seconds, locates it and alerts rangers and residents with a map of the zones at risk."
 year: "2022 to 2023"
 kind: system
 role: "Project lead, Da Nang Department of Science and Technology"
-keywords: [wildfire detection, early warning, IoT]
+keywords: [wildfire detection, early warning, wireless sensor network, mesh networking, sensor fusion, fire localisation]
 stack: [C++, IoT, Django]
 figure: wildfire
 links: []
@@ -14,4 +14,6 @@ underReview: false
 media: []
 ---
 
-Eight IoT fire-detection devices, programmed in C++, report to a Django backend that sends automated alerts. In controlled trials over a 1 km area the system detected fires with 98% accuracy within 5 seconds.
+Solar-powered sensor nodes spread through a forest each measure smoke, temperature, humidity and flame, and relay their readings from node to node across a mesh to a gateway. The node firmware is written in C++. A Django backend fuses the readings of neighbouring nodes, locates the fire from which nodes trigger and in what order, and estimates the direction of spread from the wind. Rangers and nearby residents receive an alert with a map of the fire front and the zones at risk.
+
+In controlled trials with eight devices over a 1 km area, the system detected fires with 98% accuracy within 5 seconds.
