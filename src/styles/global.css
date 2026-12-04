@@ -123,6 +123,8 @@ main > section:first-child h2 { margin-top: 0; }
 .summary { font-size: 16px; color: var(--text); margin: 0 0 12px; }
 .authors b { color: var(--ink); font-weight: 500; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font: 12.5px 'IBM Plex Mono', monospace; }
+/* the links wrap as one group, so a divider never starts a line */
+.meta-links { display: inline-flex; white-space: nowrap; }
 .venue { padding: 1px 8px; border: 1px solid currentColor; }
 .v-neurips { color: var(--cobalt); }
 .v-cita { color: var(--teal); }
