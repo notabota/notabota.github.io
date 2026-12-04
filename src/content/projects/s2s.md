@@ -1,6 +1,6 @@
 ---
 title: "S2S"
-summary: "Two phones joined by a QR code carry a real-time conversation between a hearing person and a Deaf person, turning speech into American Sign Language and signing into speech."
+summary: "Two phones joined by a QR code carry a real-time conversation between a hearing person and a Deaf person, turning speech into American Sign Language signed by a 3D character and signing into speech."
 year: "2026"
 kind: system
 role: "Team member"

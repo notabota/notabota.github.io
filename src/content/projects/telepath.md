@@ -1,6 +1,6 @@
 ---
 title: "Telepath"
-summary: "A wireless control system that drives laboratory robots and instruments with a hand in front of a camera."
+summary: "Telepath drives laboratory robots and instruments over a wireless link, following the pose and gestures of a hand in front of a camera."
 year: "2021"
 kind: system
 keywords: [gesture control, hand tracking, laboratory robotics, wireless control, telemetry]
