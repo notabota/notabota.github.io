@@ -61,7 +61,9 @@ h1, .name { font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--i
 .archive-text { font-size: 16px; max-width: 64ch; }
 .now { margin-top: 26px; border-left: 2px solid var(--cobalt); padding: 2px 0 2px 12px; font-size: 14px; color: var(--text); }
 .now .mono { display: block; font-size: 12px; color: var(--cobalt); }
-.now + .now { margin-top: 14px; }
+/* the first item is the latest event and keeps the accent; earlier events recede */
+.now + .now { margin-top: 14px; border-left-color: var(--tick); color: var(--muted); }
+.now + .now .mono { color: var(--muted); }
 
 h2 { font: 500 13px 'IBM Plex Mono', monospace; color: var(--muted); margin: 56px 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); position: relative; }
 h2::after { content: ''; position: absolute; left: 0; bottom: -4px; width: 1px; height: 7px; background: var(--muted); }
