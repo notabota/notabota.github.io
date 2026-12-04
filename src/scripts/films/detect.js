@@ -537,7 +537,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     return CLOSE + 3.2;
   });
 
-  beat('Test images keep their full size, and training no longer flips them.', t => {
+  beat('Test images keep their full size, and training images are not flipped.', t => {
     flip(t + .5, S1, { test: 1 }, renderInput);
     flip(t + 1.7, S1, { flip: 1 }, renderInput);
     return 2.0;
@@ -592,7 +592,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     return arrive + 3.5 - t;
   });
 
-  beat('The ROI heads keep the boxes that score above 0.5.', t => {
+  beat('The region-of-interest heads keep the boxes that score above 0.5.', t => {
     const arrive = send(t, WIRES.proposals, 1.3);
     cam(t, FRAMES[5], MOVE);
     open(t + .4, 5);

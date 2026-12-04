@@ -444,7 +444,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
     return arrive + 2.7 - t;
   });
 
-  beat('Five ASL grammar rules reorder the sentence into sign glosses.', t => {
+  beat('Five American Sign Language (ASL) grammar rules reorder the sentence into sign glosses.', t => {
     const arrive = send(t, 1, C.cobalt);
     cam(t, FRAMES[1], MOVE);
     open(t + .4, 1);
@@ -466,7 +466,7 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
     return arrive + .7 + 5 * .28 + .3 - t;
   });
 
-  beat('An IK solver retargets the script onto Vy’s arm bones, frame by frame.', t => {
+  beat('An inverse-kinematics solver retargets the script onto Vy’s arm bones, frame by frame.', t => {
     const arrive = send(t, 3, C.cobalt);
     cam(t, FRAMES[3], MOVE);
     open(t + .4, 3);
