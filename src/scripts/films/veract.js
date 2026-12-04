@@ -28,7 +28,7 @@ const STAGES = [
   { n: '05', name: 'execution', spec: 'only after sat', col: 2, y: Y2, c: C.teal },
   { n: '06', name: 'LLM-Check', spec: 'an LLM as verifier', col: 2, y: Y1, c: C.violet },
   { n: '07', name: 'failure modes', spec: 'of LLM verification', col: 3, y: Y1, c: C.violet },
-  { n: '08', name: 'results', spec: '28,080 episodes', col: 3, y: Y2, c: C.teal },
+  { n: '08', name: 'results', spec: '1,080 episodes', col: 3, y: Y2, c: C.teal },
 ].map(s => placePanel(Object.assign(s, { x: COLX[s.col] })));
 
 const FRAMES = { over: frame(-BAND, TITLE.top - BIG, RIGHT + BAND, TITLE.bot + 20, 40, BIG) };
@@ -411,7 +411,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     return 1.8;
   });
 
-  beat('Across 28,080 episodes and four frontier models: 80.1% task success, zero violations.', t => {
+  beat('Across 1,080 episodes and four frontier models: 80.1% task success, zero violations.', t => {
     const arrive = send(t, WIRES.outcome, C.teal);
     cam(t, FRAMES[7], MOVE);
     open(t + .4, 7);

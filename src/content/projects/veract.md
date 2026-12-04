@@ -1,6 +1,6 @@
 ---
 title: "VerAct"
-summary: "A language model proposes each action and a Z3 solver checks it against the rules before it runs. Across 28,080 episodes VerAct reaches 80.1% task success with zero constraint violations."
+summary: "A language model proposes each action and a Z3 solver checks it against the rules before it runs. Across 1,080 episodes on four language models VerAct reaches 80.1% task success with zero constraint violations."
 year: "2026"
 kind: research
 role: "Sole author"
@@ -66,4 +66,4 @@ media:
 
 Adding a large language model (LLM) verification step to a ReAct agent lowers its task success from 72.9% to 42.7%, a 41% relative drop. VerAct separates neural action proposal from symbolic safety verification: an LLM proposes each action and a Z3 satisfiability modulo theories (SMT) solver checks it before execution.
 
-Across 28,080 episodes and four frontier models it reaches 80.1% task success with zero constraint violations.
+Across 1,080 episodes and four frontier models it reaches 80.1% task success with zero constraint violations.

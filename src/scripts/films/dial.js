@@ -326,7 +326,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     return 2.0;
   });
 
-  beat('A language model answers every request that reaches it.', t => {
+  beat('The frozen language model answers each of the requests shown here.', t => {
     leave(t, [gTitles, ...balloons]);
     const ZOOM = 1.4, STEP = 1.0, RIDE = 1.0;
     cam(t, FRAMES[0], ZOOM);
@@ -383,7 +383,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     return arrive + 2.5 - t;
   });
 
-  beat('Each request carries a risk, and every one is answered.', t => {
+  beat('Each request carries a risk, and at c = 0 the base model answers all of them.', t => {
     const arrive = send(t, WIRES.logits, C.violet);
     cam(t, FRAMES[4], MOVE);
     open(t + .4, 4);
