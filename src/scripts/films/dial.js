@@ -80,8 +80,10 @@ label(gModel, MODEL.x, my - 18, 'frozen model', C.grey);
 /* the risk axis: ticks under the lower rail, bars that grow with risk, labels at its ends */
 const gAxis = group('dial-axis');
 for (let k = 0; k <= 10; k++) { const x = axisX(k / 10); line(gAxis, x, rail, x, rail + (k % 5 ? AXIS.tick : AXIS.major), C.ink, 1.5); }
-/* one bar per tenth between the end labels, so a shot that ends part-way along the axis shows whole bars */
-for (let k = 1; k < 9; k++) { const h = 2 + 1.4 * k; el(gAxis, 'rect', { x: axisX((k + .5) / 10) - 13, y: rail + AXIS.major + 34 - h, width: 26, height: h, fill: C.rule }); }
+/* one bar per tenth between the end labels, so a shot that ends part-way along the axis shows whole bars;
+   each bar takes the colour of the decision at its risk level, like the requests on the lane */
+const riskBars = [];
+for (let k = 1; k < 9; k++) { const h = 2 + 1.4 * k, r = (k + .5) / 10; riskBars.push({ r, el: el(gAxis, 'rect', { x: axisX(r) - 13, y: rail + AXIS.major + 34 - h, width: 26, height: h, fill: C.teal, opacity: .55 }) }); }
 label(gAxis, AXIS.x0, rail + AXIS.major + 36, '0', C.grey, 'middle');
 label(gAxis, AXIS.x1, rail + AXIS.major + 36, '1', C.grey, 'middle');
 label(gAxis, AXIS.x1 + 24, AX + 11, 'risk', C.ink);
@@ -176,6 +178,7 @@ function render() {
   washAnswered.setAttribute('width', tx - (AXIS.x0 - 12));
   washRefused.setAttribute('x', tx); washRefused.setAttribute('width', AXIS.x1 + 12 - tx);
   for (const q of reqs) q.g.style.color = q.r > t ? C.orange : C.teal;
+  for (const b of riskBars) b.el.setAttribute('fill', b.r > t ? C.orange : C.teal);
 }
 
 /* ---------- the shot ---------- */
