@@ -231,7 +231,7 @@ function setup({ tl }) {
 }
 
 function shots({ tl, beat, cam, enter, leave, draw, hold }) {
-  beat('A prototype app shows landslide risk on a map.', t => {
+  beat('An app shows landslide risk on a map.', t => {
     contours.forEach((c, k) => draw(t + .4 + k * .3, c, 1.6));
     return .4 + (contours.length - 1) * .3 + 1.6;
   });

@@ -61,4 +61,4 @@ media:
 
 A hearing person and a Deaf person scan a QR code on their own phones and are connected, with nothing to install. When the hearing person speaks, a 3D character on the other phone signs the words in American Sign Language. When the Deaf person signs, the signs are recognised and spoken on the hearing person's phone.
 
-The next step is more signs and Auslan, the sign language used in Australia. Dr Hoang Thanh Le supervises the project.
+Dr Hoang Thanh Le supervises the project.

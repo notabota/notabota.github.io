@@ -1,6 +1,6 @@
 ---
 title: "Landslide risk map"
-summary: "A prototype map app shows landslide risk and guides residents to the nearest safe point."
+summary: "A map app shows landslide risk and guides residents to the nearest safe point."
 year: "2025"
 kind: system
 role: "Developer"
@@ -18,4 +18,4 @@ media:
     caption: "The app in Vietnamese. Left: the route from the user's position to the nearest shelter. Right: the latest alerts, each with its distance and risk level (dangerous, warning, safe), and the distance to the nearest danger zone."
 ---
 
-The Flutter prototype overlays a risk heatmap on the map, sends alerts as push notifications, shows the user's current location and gives directions to the nearest safe point.
+The Flutter app overlays a risk heatmap on the map, sends alerts as push notifications, shows the user's current location and gives directions to the nearest safe point.

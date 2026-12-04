@@ -29,8 +29,7 @@ const AC = SA.x + SA.w / 2, BC = SB.x + SB.w / 2;
 const WHO_Y = PH.y - 24;                                     // baseline of the phone labels
 const VF = { w: 116, h: 116, tick: 20 };                     // the camera viewfinder on a screen during the scan
 const AV = { head: SB.y + 32, r: 18, shoulder: SB.y + 72, hip: SB.y + 154, half: 38, elbow: 52, hand: 9 };
-const TAG = { asl: SB.y + 188, auslan: SB.y + 229, boxH: 40, rise: 29 };   // baselines in screen B; rise: box top to baseline
-TAG.boxW = 6 * CH + 16;                                       // 'Auslan' with a margin each side
+const TAG = { asl: SB.y + 188 };                              // label baseline in screen B
 const SPEED = 160;                                           // a message's speed along a lane, world units per second
 
 /* the eight stages of the engine in the order a message passes them; each name is one label set on two lines */
@@ -320,9 +319,6 @@ const forearm = (e, h) => {
 };
 const armL = forearm(ELB.l, REST.l), armR = forearm(ELB.r, REST.r);
 const asl = label(svg, BC, TAG.asl, 'ASL', C.ink, 'middle');
-const gAuslan = group('s2s-auslan');
-el(gAuslan, 'rect', { x: BC - TAG.boxW / 2, y: TAG.auslan - TAG.rise, width: TAG.boxW, height: TAG.boxH, rx: 3, fill: '#fff', stroke: C.grey, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' });
-label(gAuslan, BC, TAG.auslan, 'Auslan', C.grey, 'middle');
 
 /* every bone drawn wide in ink and again narrower in white leaves the outline of the hand */
 const gHand = group('s2s-hand');
@@ -339,7 +335,7 @@ el(token, 'circle', { r: 4, fill: 'currentColor' });
 /* ---------- the shot ---------- */
 function setup({ tl }) {
   const centred = { transformOrigin: '50% 50%' };
-  tl.set([gPhoneA, gPhoneB, gScanA, gScanB, gRails, gSpeechWay, gSignWay, ...stages.map(s => s.g), gWave, gSpeak, gAvatar, asl, gAuslan, gHand, token], { opacity: 0 }, 0)
+  tl.set([gPhoneA, gPhoneB, gScanA, gScanB, gRails, gSpeechWay, gSignWay, ...stages.map(s => s.g), gWave, gSpeak, gAvatar, asl, gHand, token], { opacity: 0 }, 0)
     .set([gQR, whoA, whoB], { opacity: 1 }, 0)
     .set(codeParts, { opacity: 0 }, 0)
     .set(gSideB, { x: JOINED }, 0)
@@ -539,7 +535,7 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
     return play + d + .25 - t;
   });
 
-  beat('Next come more signs and Auslan, the sign language used in Australia.', t => {
+  beat('The 3D character signs each reply in American Sign Language.', t => {
     leave(t, [gRails, gSignWay, ...sign.map(s => s.g)]);
     cam(t, FRAMES.phoneB, MOVE);
     leave(t + .6, gSpeak);
@@ -547,12 +543,11 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
     enter(t + MOVE - .2, [gAvatar, asl, whoB], .5);
     let done = t;
     [0, 1, 2, 0].forEach((pose, k) => { done = stroke(t + MOVE + .2 + k * (STROKE + TRAIL.n * TRAIL.lag), pose); });
-    enter(t + MOVE + .9, gAuslan, .5);
     return done + TRAIL.settle - t;
   });
 
   beat('', t => {
-    leave(t, [gPhoneA, gPhoneB, gAvatar, asl, gAuslan]);
+    leave(t, [gPhoneA, gPhoneB, gAvatar, asl]);
     cam(t + .2, FRAMES.open, 1.6);
     /* the card returns blank, so the loop opens on the code being drawn in */
     tl.set(codeParts, { opacity: 0 }, t + .9);
