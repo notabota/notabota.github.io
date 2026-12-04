@@ -241,7 +241,7 @@ main > section:first-child h2 { margin-top: 0; }
 @keyframes plot-head { 0% { left: 22px; opacity: 1; } 92% { opacity: 1; } 100% { left: calc(100% - 24px); opacity: 0; } }
 
 .deck { display: grid; gap: 12px; }
-.deck-main { display: grid; gap: 12px; min-width: 0; }
+.deck-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .deck-thumbs { display: flex; gap: 8px; order: 1; overflow-x: auto; margin: 0; padding: 2px; list-style: none; scrollbar-width: thin; }
 .deck-thumbs li { flex: 0 0 auto; }
 .deck-thumbs[hidden] { display: none; }
@@ -293,6 +293,11 @@ main > section:first-child h2 { margin-top: 0; }
 @container main (max-width: 520px) {
   .exhibit table { font-size: 12px; }
   .exhibit th, .exhibit td { padding-right: 8px; white-space: normal; }
+  /* the three deck controls do not fit one row here: the slide navigation takes its own row */
+  .deck-controls { grid-template-columns: 1fr 1fr; row-gap: 10px; }
+  .deck-nav { grid-column: 1 / -1; justify-self: center; }
+  .deck-toggle { grid-row: 2; }
+  .deck-file { grid-column: 2; grid-row: 2; }
 }
 @container main (min-width: 760px) {
   .sheet-body { grid-template-columns: minmax(0, 1fr) 240px; gap: 48px; }

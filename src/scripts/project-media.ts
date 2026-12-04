@@ -95,8 +95,7 @@ for (const deck of document.querySelectorAll<HTMLElement>('[data-deck]')) {
 
 const dialog = document.querySelector<HTMLDialogElement>('dialog.zoom');
 if (dialog) {
-  const image = dialog.querySelector('img');
-  if (!image) throw new Error('The zoom dialog has no image element');
+  const image = dialog.insertBefore(document.createElement('img'), dialog.firstChild);
   for (const button of document.querySelectorAll<HTMLButtonElement>('.zoom-open')) {
     button.addEventListener('click', () => {
       const { full, alt } = button.dataset;
