@@ -1,6 +1,6 @@
 ---
 title: "Telepath"
-summary: "Telepath drives laboratory robots and instruments over a wireless link, following the pose and gestures of a hand in front of a camera."
+summary: "Telepath drives laboratory robot arms and instruments over ESP8266 wireless nodes from MediaPipe hand tracking, with gesture commands, workspace boundaries and record-and-replay of taught motions."
 year: "2021"
 kind: system
 keywords: [gesture control, hand tracking, laboratory robotics, wireless control, telemetry]

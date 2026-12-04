@@ -102,7 +102,10 @@ section.current h2::after { background: var(--cobalt); }
 main > section:first-child h2 { margin-top: 0; }
 
 .lead p { margin: 0 0 14px; max-width: 64ch; font-size: 17px; color: var(--ink); }
-.lead p.interests { color: var(--muted); font-size: 15.5px; }
+.lead-grid { display: grid; grid-template-columns: minmax(0, 64ch) minmax(200px, 1fr); gap: 48px; align-items: start; }
+.lead .interests { border-left: 1px solid var(--rule); padding-left: 24px; }
+.lead .interests-head { margin: 0 0 8px; font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
+.lead .interests ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 15.5px; color: var(--text); }
 .hero { position: relative; margin: 26px 0 8px; border: 1px solid transparent; }
 .figcap { font-size: 14px; color: var(--muted); margin: 8px 0 0; max-width: 64ch; }
 .figcap b { color: var(--ink); font-weight: 600; }
@@ -364,6 +367,8 @@ main > section:first-child h2 { margin-top: 0; }
 footer { margin-top: 64px; padding-top: 14px; border-top: 1px solid var(--rule); font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
 
 @media (max-width: 860px) {
+  .lead-grid { grid-template-columns: none; gap: 20px; }
+  .lead .interests { border-left: 0; padding-left: 0; }
   .layout { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 0 18px; }
   .ruler { display: none; }
   .sidebar { position: static; padding: 32px 0 32px; max-height: none; }

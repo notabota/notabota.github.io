@@ -1,6 +1,6 @@
 ---
 title: "GTS Check"
-summary: "GTS Check detects and counts motor tics in children from an ordinary camera and reports them to a clinician."
+summary: "GTS Check screens children for motor tics from an ordinary camera, turning 68 facial landmarks and head and shoulder movement into per-tic signals, counts and a likelihood score for a clinician."
 year: "2021"
 kind: system
 keywords: [tic detection, facial landmarks, movement analysis, health screening]

@@ -1,6 +1,6 @@
 ---
 title: "Small-vehicle detection for high cameras"
-summary: "Tiled super-resolution and a modified Detectron2 detector find small vehicles in footage from high-mounted and aerial traffic cameras."
+summary: "Real-ESRGAN super-resolution on overlapping tiles and a Detectron2 detector modified for small objects find vehicles a few pixels in size in high-mounted and aerial traffic footage."
 year: "2023"
 kind: system
 role: "Author"

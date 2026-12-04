@@ -1,6 +1,6 @@
 ---
 title: "VerAct"
-summary: "A language model proposes each action and a Z3 solver checks it against the rules before it runs. Across 1,080 episodes on four language models VerAct reaches 80.1% task success, 7.2 points above ReAct, with zero constraint violations."
+summary: "A large language model proposes each action and a Z3 solver checks it against formal constraints before it runs, reaching 80.1% task success with zero constraint violations over 1,080 episodes on four frontier models."
 year: "2026"
 kind: research
 role: "Sole author"

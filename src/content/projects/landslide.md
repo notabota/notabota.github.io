@@ -1,6 +1,6 @@
 ---
 title: "Landslide risk map"
-summary: "An early-warning system turns slope sensor readings and rainfall forecasts into a live risk map, alerts residents and routes them to the nearest safe point."
+summary: "Slope sensors and rainfall forecasts drive a risk model that updates a live risk map, alerts residents in zones of rising risk and routes them to the nearest safe point on roads that avoid high-risk slopes."
 year: "2025"
 kind: system
 role: "Developer"

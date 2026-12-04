@@ -1,6 +1,6 @@
 ---
 title: "Traffix"
-summary: "Edge devices on Da Nang's street cameras and a city platform count traffic, flag incidents, forecast congestion and recommend signal timing."
+summary: "YOLOv8 edge devices on 21 of Da Nang's city cameras count vehicles and flag incidents, and a city platform forecasts congestion on more than 200 routes and recommends signal timing."
 year: "2020 to 2024"
 kind: system
 role: "Software System Engineer, BK Engineering and Construction"

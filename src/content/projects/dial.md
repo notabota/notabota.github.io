@@ -1,6 +1,6 @@
 ---
 title: "DIAL"
-summary: "A single scalar input to an adapter controls how often a language model refuses, and the adapter's change to the model's hidden state is monotone in that input and stays within a bound computed from the adapter's weights."
+summary: "A parameter-efficient adapter sets how often a language model refuses through one scalar input; its change to the hidden state is monotone in that input and bounded by a closed form computed from its weights, a bound reached exactly on all five evaluated models."
 year: "2026"
 kind: research
 role: "Sole author"
