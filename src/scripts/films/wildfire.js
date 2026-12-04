@@ -6,25 +6,26 @@ const { C, FS, el, frame } = Film;
 /* ---------- layout: every position comes from these constants ---------- */
 /* The surveyed area holds eight devices on two staggered rows, each with its sensing range drawn round it; the band
    between the rows is left free for fires. The rows join a trunk east of the area that feeds the backend, the alert
-   sits under the backend, and the trial results sit under the area. The camera visits the area, the network, the
-   alert and the results in turn. */
+   sits under the backend, and the trial results sit under the area. The area, the backend and the alert fit one
+   camera frame together, so the system shot holds each of them whole; the camera visits the area, the system and
+   the results in turn. */
 const CH = FS * 0.6;                                // advance of one IBM Plex Mono character at FS
-const AREA = { x: 200, y: 200, w: 600, h: 360 };
+const RANGE = 52;                                   // sensing range radius
+const PITCH = 120, EDGE = 6;                         // device spacing in a row, leaving neighbouring ranges apart; gap from a range to the boundary
+const AREA = { x: 200, y: 200, w: 3.5 * PITCH + 2 * (RANGE + EDGE), h: 360 };
 const ROW = [AREA.y + 90, AREA.y + 290];            // device rows
-const PITCH = 130, COL0 = AREA.x + 70;               // the lower row is offset by half a pitch
+const COL0 = AREA.x + RANGE + EDGE;                 // the lower row is offset by half a pitch
 const DEV_AT = [0, 1, 2, 3].map(k => [COL0 + k * PITCH, ROW[0]])
   .concat([0, 1, 2, 3].map(k => [COL0 + PITCH / 2 + k * PITCH, ROW[1]]));
 const DEVICE = { half: 13, inset: 5, mast: 22, arcs: [9, 16] };   // body half-size, inner outline inset, mast height, radio arc radii
-const RANGE = 56;                                   // sensing range radius; neighbouring ranges in a row stay apart
-const BAND = (ROW[0] + DEVICE.half + ROW[1] - DEVICE.half - DEVICE.mast - DEVICE.arcs[1]) / 2;   // height at which the trunk feeds the backend
 const MID = (ROW[0] + ROW[1]) / 2;                  // centre of the band between the two rows of ranges
-const TRUNK = AREA.x + AREA.w + 40;
-const BOX = { w: 340, h: 130, line1: 48, shadow: 7 };   // backend and alert; 'automated alert' is 288 wide at FS
-const BE = { x: TRUNK + 200, y: BAND - BOX.h / 2 };   // far enough east that the alert shot leaves the area and trunk out
-const AL = { x: BE.x, y: BE.y + BOX.h + 70 };
+const TRUNK = AREA.x + AREA.w + 30;
+const BOX = { w: 220, h: 130, line1: 48, shadow: 7, gap: 50 };   // backend and alert; 'automated' is 173 wide at FS
+const BE = { x: TRUNK + 90, y: AREA.y + (AREA.h - 2 * BOX.h - BOX.gap) / 2 };   // the two boxes are centred on the area's height
+const AL = { x: BE.x, y: BE.y + BOX.h + BOX.gap };
+const BAND = BE.y + BOX.h / 2;                      // height at which the trunk feeds the backend
 const MAP = { pitch: 26, rows: [78, 100], cell: 12, pad: 8 };   // the backend's device register, laid out like the network
-const SIGN = { top: 68, h: 34, half: 19 };          // the warning triangle in the alert box
-const WAVES = { gap: 12, radii: [16, 30, 44], span: .7 };   // the arcs the alert sends out from each side of its box
+const SIGN = { line: 92, h: 28, half: 16, gap: 12 };   // the warning triangle beside 'alert' on the alert's second line
 const SCALE = { y: AREA.y + AREA.h + 40, minor: 8, major: 16 };   // tick lengths shared by the result axes; y places the area label
 const RES = { x: AREA.x + 60, w: 480, acc: AREA.y + AREA.h + 250, bar: 28 };   // results: accuracy axis, then time axis
 RES.time = RES.acc + 190;
@@ -35,7 +36,7 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 /* each fire starts off the band's centre towards its device, and its front spreads until it enters that device's
    range: `reach` is the front's radius at that moment, `final` its radius when the shot leaves it */
 const FIRES = [
-  { dev: 7, at: [DEV_AT[7][0] - 45, MID + 10], side: -1 },   // inside the network shot, clear of the mast; side places the label
+  { dev: 7, at: [DEV_AT[7][0] - 45, MID + 18], side: -1 },   // off the mast's line; side places the label
   { dev: 0, at: [DEV_AT[0][0] + 15, MID - 10], side: 1 },
 ].map(f => {
   const reach = dist(f.at, DEV_AT[f.dev]) - RANGE, final = reach + FRONT.after;
@@ -45,11 +46,9 @@ const FIRES = [
 
 const FRAMES = {
   area: frame(AREA.x, AREA.y, AREA.x + AREA.w + 2 * CH, SCALE.y + SCALE.major + 44),
-  net: frame(DEV_AT[6][0] - 40, AREA.y, BE.x + BOX.w, AREA.y + AREA.h),
-  alert: frame(BE.x, BE.y, BE.x + BOX.w, AL.y + BOX.h),
+  system: frame(AREA.x, AREA.y, BE.x + BOX.w, AREA.y + AREA.h),
   results: frame(RES.x - 20, RES.acc - RES.bar - 30 - FS, RES.x + RES.w + 3 * CH, RES.time + SCALE.major + 44),
 };
-const IN_NET = DEV_AT.map((_, k) => k).filter(k =>DEV_AT[k][0] - RANGE > +FRAMES.net.split(' ')[0]);   // ranges the network shot holds whole
 
 /* ---------- scene ---------- */
 const { group } = Film.stage(svg);
@@ -68,22 +67,27 @@ const flame = (p, x, y, s = 1) => {
   drop(.48, 6.2, C.orange);
 };
 
-/* the surveyed area: a dashed boundary that runs past the edge of the closer shots, over sloping ground drawn as
-   contour lines and scattered trees */
+/* the surveyed area: a dashed boundary over sloping ground drawn as contour lines and scattered trees */
 const gArea = group('wildfire-area');
-gArea.dataset.bleed = '';
 el(gArea, 'rect', { x: AREA.x, y: AREA.y, width: AREA.w, height: AREA.h, fill: '#fff' });
-const clip = el(gArea, 'clipPath', { id: 'wildfire-area-clip' });
-el(clip, 'rect', { x: AREA.x, y: AREA.y, width: AREA.w, height: AREA.h });
-const gContours = el(gArea, 'g', { 'clip-path': 'url(#wildfire-area-clip)', fill: 'none', stroke: C.rule, opacity: .7 });
+const gContours = el(gArea, 'g', { fill: 'none', stroke: C.rule, opacity: .7 });
 const SLOPE = { at: [AREA.x - 140, AREA.y + AREA.h + 220], step: 46, index: 4 };   // contours are level curves round a summit south-west of the area
-for (let k = 0, r = dist(SLOPE.at, [AREA.x, AREA.y + AREA.h]); r < dist(SLOPE.at, [AREA.x + AREA.w, AREA.y]) / .94; k++, r += SLOPE.step) {
-  let d = '';
-  for (let a = -1.52; a <= -.1; a += .02) {
-    const q = r * (1 + .035 * Math.sin(5 * a + .6 + k * .05) + .02 * Math.sin(11 * a + 2.1));
-    d += `${d ? 'L' : 'M'}${(SLOPE.at[0] + q * Math.cos(a)).toFixed(1)},${(SLOPE.at[1] + q * Math.sin(a)).toFixed(1)}`;
+const inArea = p => p[0] >= AREA.x && p[0] <= AREA.x + AREA.w && p[1] >= AREA.y && p[1] <= AREA.y + AREA.h;
+const contour = (k, r, a) => { const q = r * (1 + .035 * Math.sin(5 * a + .6 + k * .05) + .02 * Math.sin(11 * a + 2.1)); return [SLOPE.at[0] + q * Math.cos(a), SLOPE.at[1] + q * Math.sin(a)]; };
+/* the angle between a (inside the area) and b (outside) at which the contour meets the boundary, by bisection */
+const boundary = (k, r, a, b) => { for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (inArea(contour(k, r, m))) a = m; else b = m; } return a; };
+for (let k = 0, r = dist(SLOPE.at, [AREA.x, AREA.y + AREA.h]) * .95; r < dist(SLOPE.at, [AREA.x + AREA.w, AREA.y]) / .94; k++, r += SLOPE.step) {
+  /* each contour is drawn only where it lies inside the area, ending on the boundary */
+  const STEP = .01;
+  let d = '', was = false;
+  const add = a => { const p = contour(k, r, a); d += `${was ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; was = true; };
+  for (let a = -Math.PI / 2; a <= 0; a += STEP) {
+    const now = inArea(contour(k, r, a));
+    if (now && !was && a > -Math.PI / 2) add(boundary(k, r, a, a - STEP));
+    if (now) add(a);
+    else if (was) { add(boundary(k, r, a - STEP, a)); was = false; }
   }
-  el(gContours, 'path', { d, 'stroke-width': k % SLOPE.index ? 1 : 1.8 });
+  if (d) el(gContours, 'path', { d, 'stroke-width': k % SLOPE.index ? 1 : 1.8 });
 }
 
 const fireLabel = f => ({ x: f.at[0] + f.side * (f.final + 14), y: f.at[1] + 11 });
@@ -108,7 +112,6 @@ label(gScale, AREA.x, SCALE.y + SCALE.major + 36, '1 km area', C.grey);
 
 /* the wiring: each row runs east to the trunk, which feeds the backend */
 const gNet = group('wildfire-net');
-gNet.dataset.bleed = '';
 ROW.forEach((y, r) => line(gNet, DEV_AT[r * 4][0], y, TRUNK, y, C.rule, 2));
 line(gNet, TRUNK, ROW[0], TRUNK, ROW[1], C.rule, 2);
 line(gNet, TRUNK, BAND, BE.x - 6, BAND, C.ink, 2, { 'marker-end': 'url(#ah)' });
@@ -156,19 +159,17 @@ const mapW = 3.5 * MAP.pitch + MAP.cell + 2 * MAP.pad;
 el(gBE, 'rect', { x: BE.x + BOX.w / 2 - mapW / 2, y: BE.y + MAP.rows[0] - MAP.cell / 2 - MAP.pad, width: mapW, height: MAP.rows[1] - MAP.rows[0] + MAP.cell + 2 * MAP.pad, fill: 'none', stroke: C.grey, 'stroke-width': 1, 'stroke-dasharray': '7 3 1 3' });
 const cells = DEV_AT.map((_, k) => el(gBE, 'rect', { x: mapX(k) - MAP.cell / 2, y: BE.y + MAP.rows[k < 4 ? 0 : 1] - MAP.cell / 2, width: MAP.cell, height: MAP.cell, fill: '#fff', stroke: C.cobalt, 'stroke-width': 1.5 }));
 
-/* the alert: a warning sign under its name, and arcs that leave both sides of the box when it is sent */
+/* the alert: its name on two lines, with a warning sign beside the second, which fills when the alert is sent */
 const gAlert = group('wildfire-alert');
 const ALX = AL.x + BOX.w / 2;
 line(gAlert, ALX, BE.y + BOX.h, ALX, AL.y - 6, C.ink, 2, { 'marker-end': 'url(#ah)' });
 const alRect = doubleBox(gAlert, AL.x, AL.y, BOX.w, BOX.h, C.orange);
-label(gAlert, ALX, AL.y + BOX.line1, 'automated alert', C.orange, 'middle');
-const sign = el(gAlert, 'path', { d: `M${ALX},${AL.y + SIGN.top} L${ALX + SIGN.half},${AL.y + SIGN.top + SIGN.h} L${ALX - SIGN.half},${AL.y + SIGN.top + SIGN.h} Z`, fill: C.orange, 'fill-opacity': 0, stroke: C.orange, 'stroke-width': 2, 'stroke-linejoin': 'round' });
-el(gAlert, 'path', { d: `M${ALX},${AL.y + SIGN.top + 12} L${ALX},${AL.y + SIGN.top + 22}`, stroke: C.orange, 'stroke-width': 2.5, 'stroke-linecap': 'round' });
-el(gAlert, 'circle', { cx: ALX, cy: AL.y + SIGN.top + 28, r: 1.7, fill: C.orange });
-const waves = WAVES.radii.map(r => [-1, 1].map(side => {
-  const cx = ALX + side * (BOX.w / 2 + WAVES.gap), cy = AL.y + BOX.h / 2, dx = side * r * Math.cos(WAVES.span), dy = r * Math.sin(WAVES.span);
-  return el(gAlert, 'path', { d: `M${cx + dx},${cy - dy} A${r},${r} 0 0 ${side > 0 ? 1 : 0} ${cx + dx},${cy + dy}`, fill: 'none', stroke: C.orange, 'stroke-width': 2, 'stroke-linecap': 'round' });
-}));
+const WORD = 5 * CH, SIGN_X = ALX - (2 * SIGN.half + SIGN.gap + WORD) / 2 + SIGN.half, SIGN_Y = AL.y + SIGN.line + 2;   // sign and 'alert' are centred as a pair
+label(gAlert, ALX, AL.y + BOX.line1, 'automated', C.orange, 'middle');
+label(gAlert, SIGN_X + SIGN.half + SIGN.gap + WORD / 2, AL.y + SIGN.line, 'alert', C.orange, 'middle');
+const sign = el(gAlert, 'path', { d: `M${SIGN_X},${SIGN_Y - SIGN.h} L${SIGN_X + SIGN.half},${SIGN_Y} L${SIGN_X - SIGN.half},${SIGN_Y} Z`, fill: C.orange, 'fill-opacity': 0, stroke: C.orange, 'stroke-width': 2, 'stroke-linejoin': 'round' });
+el(gAlert, 'path', { d: `M${SIGN_X},${SIGN_Y - SIGN.h + 11} L${SIGN_X},${SIGN_Y - 10}`, stroke: C.orange, 'stroke-width': 2.5, 'stroke-linecap': 'round' });
+el(gAlert, 'circle', { cx: SIGN_X, cy: SIGN_Y - 5, r: 1.6, fill: C.orange });
 
 /* a report travelling along the wiring */
 const token = el(svg, 'g', { id: 'wildfire-token' });
@@ -205,7 +206,7 @@ function render() {
 /* ---------- the shot ---------- */
 const at = p => `translate(${p[0]},${p[1]})`;
 const route = k => { const [x, y] = DEV_AT[k]; return [[x, y], [TRUNK, y], [TRUNK, BAND], [BE.x, BAND]]; };
-const SHOT_ONLY = ['#wildfire-net', '#wildfire-backend', '#wildfire-alert', '#wildfire-results', '#wildfire-fire0', '#wildfire-fire1', token, ...ranges, ...waves.flat()];
+const SHOT_ONLY = ['#wildfire-net', '#wildfire-backend', '#wildfire-alert', '#wildfire-results', '#wildfire-fire0', '#wildfire-fire1', token, ...ranges];
 
 function setup({ tl }) {
   tl.set(SHOT_ONLY, { opacity: 0 }, 0)
@@ -290,8 +291,8 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
   });
 
   beat('Each device reports to a backend.', t => {
-    leave(t, ['#wildfire-scale', ...ranges]);
-    cam(t, FRAMES.net, 1.4);
+    leave(t, '#wildfire-scale');
+    cam(t, FRAMES.system, 1.4);
     enter(t + 1.0, '#wildfire-net', .6);
     enter(t + 1.3, '#wildfire-backend', .6);
     let end = 0;
@@ -302,7 +303,6 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
   const f0 = FIRES[0];
   let fire0;
   beat('When a fire starts, the device nearest to it detects it.', t => {
-    enter(t, IN_NET.map(k => ranges[k]), .5);
     fire0 = burn(t + .3, 0);
     return fire0.entry + detect(fire0.entry, f0.dev) - t;
   });
@@ -311,19 +311,14 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
   beat('The device reports the fire to the backend.', t => travel(t + .2, f0.dev, C.orange, true) + .5 - t);
 
   beat('The backend sends an automated alert.', t => {
-    const top = [ALX, BE.y + BOX.h], sent = t + 2.0;
-    cam(t, FRAMES.alert, 1.4);
-    enter(t + 1.2, '#wildfire-alert', .6);
-    tl.set(token, { opacity: 1, color: C.orange, attr: { transform: at(top) } }, t + 1.7)
-      .to(token, { attr: { transform: at([ALX, AL.y]) }, duration: .3, ease: 'power2.in' }, t + 1.7)
+    const top = [ALX, BE.y + BOX.h], sent = t + 1.2;
+    enter(t + .2, '#wildfire-alert', .6);
+    tl.set(token, { opacity: 1, color: C.orange, attr: { transform: at(top) } }, t + .9)
+      .to(token, { attr: { transform: at([ALX, AL.y]) }, duration: .3, ease: 'power2.in' }, t + .9)
       .set(token, { opacity: 0 }, sent);
     tl.to(sign, { attr: { 'fill-opacity': .22 }, duration: .3 }, sent);
-    tl.to(alRect, { attr: { 'stroke-width': 4 }, duration: .2, yoyo: true, repeat: 1, ease: 'sine.inOut' }, sent);
-    waves.forEach((pair, i) => {
-      tl.to(pair, { opacity: 1, duration: .25, ease: 'sine.out' }, sent + .1 + i * .15);
-      tl.to(pair, { opacity: .25, duration: .25, yoyo: true, repeat: 1, ease: 'sine.inOut' }, sent + .7 + i * .15);
-    });
-    return 3.5;
+    tl.to(alRect, { attr: { 'stroke-width': 4 }, duration: .2, yoyo: true, repeat: 3, ease: 'sine.inOut' }, sent);
+    return 2.0;
   });
 
   const f1 = FIRES[1];
@@ -333,7 +328,6 @@ function shots({ tl, beat, cam, enter, leave, hold }) {
     fire0.until(t + .3);
     clear(t, f0.dev);
     cam(t, FRAMES.area, 1.4);
-    enter(t + .3, ranges, .5);
     enter(t + 1.2, '#wildfire-scale', .5);
     fire1 = burn(t + 1.5, 1);
     return fire1.entry + detect(fire1.entry, f1.dev) - t;
