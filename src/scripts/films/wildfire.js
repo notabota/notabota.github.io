@@ -20,7 +20,7 @@ const DEV_AT = [0, 1, 2, 3].map(k => [COL0 + k * PITCH, ROW[0]])
 const DEVICE = { half: 13, inset: 5, mast: 22, arcs: [9, 16] };   // body half-size, inner outline inset, mast height, radio arc radii
 const MID = (ROW[0] + ROW[1]) / 2;                  // centre of the band between the two rows of ranges
 const TRUNK = AREA.x + AREA.w + 30;
-const BOX = { w: 220, h: 130, line1: 48, shadow: 7, gap: 50 };   // backend and alert; 'automated' is 173 wide at FS
+const BOX = { w: 220, h: 130, line1: 48, gap: 50 };   // backend and alert; 'automated' is 173 wide at FS
 const BE = { x: TRUNK + 90, y: AREA.y + (AREA.h - 2 * BOX.h - BOX.gap) / 2 };   // the two boxes are centred on the area's height
 const AL = { x: BE.x, y: BE.y + BOX.h + BOX.gap };
 const BAND = BE.y + BOX.h / 2;                      // height at which the trunk feeds the backend
@@ -55,7 +55,6 @@ const { group } = Film.stage(svg);
 const line = (p, x1, y1, x2, y2, stroke, w = 2, extra = {}) => el(p, 'line', Object.assign({ x1, y1, x2, y2, stroke, 'stroke-width': w }, extra));
 const label = (p, x, y, text, fill, anchor = 'start') => el(p, 'text', { x, y, 'font-size': FS, fill, 'text-anchor': anchor }, text);
 const doubleBox = (p, x, y, w, h, stroke) => {
-  el(p, 'rect', { x: x + BOX.shadow, y: y + BOX.shadow, width: w, height: h, fill: C.pale });
   const outer = el(p, 'rect', { x, y, width: w, height: h, fill: '#fff', stroke, 'stroke-width': 2 });
   el(p, 'rect', { x: x + 7, y: y + 7, width: w - 14, height: h - 14, fill: 'none', stroke, 'stroke-width': 1 });
   return outer;
@@ -141,7 +140,6 @@ const devs = DEV_AT.map(([x, y]) => {
   const arcs = DEVICE.arcs.map(r => el(g, 'path', {
     d: `M${x - r * Math.sin(1)},${tip - r * Math.cos(1)} A${r},${r} 0 0 1 ${x + r * Math.sin(1)},${tip - r * Math.cos(1)}`,
     fill: 'none', stroke: C.cobalt, 'stroke-width': 2, 'stroke-linecap': 'round' }));
-  el(g, 'ellipse', { cx: x, cy: y + DEVICE.half + 3, rx: DEVICE.half + 3, ry: 3.5, fill: C.rule, opacity: .6 });
   line(g, x, y - DEVICE.half, x, tip, C.ink, 1.5);
   for (const [dy, half] of [[8, 6], [15, 4]]) line(g, x - half, tip + dy, x + half, tip + dy, C.ink, 1.2);
   el(g, 'circle', { cx: x, cy: tip, r: 2.5, fill: C.ink });

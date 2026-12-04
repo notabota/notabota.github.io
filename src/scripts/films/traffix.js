@@ -29,10 +29,10 @@ const ZEBRA = { set: 5, depth: 20, w: 9 };            // pedestrian crossing: st
 const STOP = RW + ZEBRA.set + ZEBRA.depth + 5;        // stop line distance from the junction centre, behind the crossing
 const CAR = { l: 60, w: 30, inset: 5, pad: 8, tick: 10, gap: 26 };
 const TRACK = { n: 4, step: 16, r: 3.5 };             // earlier positions drawn behind a tracked vehicle
-const BLD = { w: 200, h: 130, gap: 44, set: WALK + 16, shadow: 6 };   // building footprints and their setback from the kerb
+const BLD = { w: 200, h: 130, gap: 44, set: WALK + 16 };   // building footprints and their setback from the kerb
 const CAM = { x: -140, y: -150, l: 52, w: 30 };       // the city camera on the north-west corner, facing the junction
 const LENS = { x: CAM.x + CAM.l / 2 + 6, y: CAM.y };  // in the camera's own axes, before its 45 degree turn
-const FOV = { half: 35, r: 560 };                     // field of view: half-angle in degrees, and the distance it fades out over
+const FOV = { half: 35, r: REACH, tint: .07 };        // field of view: half-angle in degrees, a reach past every junction frame, fill opacity
 const COUNT_LINE = { x: 160, over: 10, w: 3, pulse: .6, ring: [8, 34] };   // counting line across the east arm
 const DEV = { x: CAM.x, y: -270, w: 72, h: 44 };
 const PANEL = { x1: DEV.x - DEV.w / 2 - 24, w: 10 * CH + 56, pad: 28, lh: 46 };
@@ -47,6 +47,7 @@ const FORECAST_END = 900;
 const DASH = { l: 14, gap: 10 };
 const LBL = { cameras: [170, 106], congested: [680, 240], forecast: [800, 286], deployed: [520, 286] };
 const TINT = [[340, 190, 700, 360], [340, 360, 520, 540]];   // deployed area
+const TINT_OPACITY = .14;                             // teal fill of the deployed area and of the accident-rate bar
 const BAR = { x0: 548, x1: 848, y: 440, h: 22, tick: 6, major: 14 };
 const RATE_DROP = 0.27;                               // 27% lower accident rate in deployed areas
 
@@ -106,7 +107,7 @@ XS.slice(0, -1).forEach((x, i) => YS.slice(0, -1).forEach((y, j) => {
 }));
 
 const gTint = el(gMap, 'g', { id: 'traffix-tint' });
-for (const [x0, y0, x1, y1] of TINT) el(gTint, 'rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: '#DDEFEF' });
+for (const [x0, y0, x1, y1] of TINT) el(gTint, 'rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: C.teal, 'fill-opacity': TINT_OPACITY });
 const gRoads = el(gMap, 'g', { id: 'traffix-roads' });
 gRoads.dataset.bleed = '';            // the city runs on past the edge of every map shot
 roads(gRoads, SEGS, MAP_RW, RAIL, { w: 1.5, dash: '1.5 6' });
@@ -150,7 +151,7 @@ const gPlot = el(gMap, 'g', { id: 'traffix-plot' });
 label(gPlot, BAR.x0, BAR.y - 30, 'accident rate', C.ink);
 for (let k = 0; k <= 10; k++) { const x = BAR.x0 + k * (BAR.x1 - BAR.x0) / 10; line(gPlot, x, BAR.y + BAR.h + 4, x, BAR.y + BAR.h + 4 + (k % 5 ? BAR.tick : BAR.major), C.ink, 1.5); }
 line(gPlot, BAR.x1, BAR.y - 8, BAR.x1, BAR.y + BAR.h + 4 + BAR.major, C.grey, 1.5, { 'stroke-dasharray': '3 3' });
-const bar = el(gPlot, 'rect', { x: BAR.x0, y: BAR.y, width: BAR.x1 - BAR.x0, height: BAR.h, fill: '#DDEFEF', stroke: C.teal, 'stroke-width': 2 });
+const bar = el(gPlot, 'rect', { x: BAR.x0, y: BAR.y, width: BAR.x1 - BAR.x0, height: BAR.h, fill: C.teal, 'fill-opacity': TINT_OPACITY, stroke: C.teal, 'stroke-width': 2 });
 const rate = label(gPlot, BAR.x1, BAR.y + BAR.h + BAR.major + 48, '', C.teal, 'middle');
 
 /* the junction in detail, scaled down to its place on the map */
@@ -175,40 +176,32 @@ for (const s of [-1, 1]) for (let k = 0; k < stripes; k++) {
 line(gStreet, -RW, -STOP, 0, -STOP, C.ink, 4);       // southbound traffic waits north of the junction
 line(gStreet, 0, STOP, RW, STOP, C.ink, 4);          // northbound traffic waits south of it
 
-/* building footprints set back from the kerb, in every corner block but the camera's, each over its shadow */
+/* building footprints set back from the kerb, in every corner block but the camera's */
 const gBuild = el(gStreet, 'g', {});
 gBuild.dataset.bleed = '';
 for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1]]) {
   for (let x = RW + BLD.set; x + BLD.w <= REACH; x += BLD.w + BLD.gap) for (let y = RW + BLD.set; y + BLD.h <= REACH; y += BLD.h + BLD.gap) {
     const x0 = sx > 0 ? x : -x - BLD.w, y0 = sy > 0 ? y : -y - BLD.h;
-    el(gBuild, 'rect', { x: x0 + BLD.shadow, y: y0 + BLD.shadow, width: BLD.w, height: BLD.h, fill: C.rule, opacity: .55 });
     el(gBuild, 'rect', { x: x0, y: y0, width: BLD.w, height: BLD.h, fill: '#fff', stroke: C.rule, 'stroke-width': 2 });
     el(gBuild, 'rect', { x: x0 + 8, y: y0 + 8, width: BLD.w - 16, height: BLD.h - 16, fill: 'none', stroke: C.rule, 'stroke-width': 1 });
   }
 }
 
-/* the camera's field of view: a wedge from the lens that fades with distance, so it has no far edge */
-const defs = el(svg, 'defs', {});
-for (const [id, near] of [['traffix-fov', .2], ['traffix-fov-edge', .8]]) {
-  const g = el(defs, 'radialGradient', { id, gradientUnits: 'userSpaceOnUse', cx: LENS.x, cy: LENS.y, r: FOV.r });
-  el(g, 'stop', { offset: 0, 'stop-color': C.cobalt, 'stop-opacity': near });
-  el(g, 'stop', { offset: 1, 'stop-color': C.cobalt, 'stop-opacity': 0 });
-}
+/* the camera's field of view: a wedge from the lens between two dashed edges */
 const gFov = el(gStreet, 'g', { transform: `rotate(45 ${CAM.x} ${CAM.y})` });
 gFov.dataset.bleed = '';
 const fovEdge = s => `${LENS.x + FOV.r * Math.cos(FOV.half * Math.PI / 180)},${LENS.y + s * FOV.r * Math.sin(FOV.half * Math.PI / 180)}`;
-el(gFov, 'path', { d: `M${LENS.x},${LENS.y} L${fovEdge(-1)} A${FOV.r},${FOV.r} 0 0 1 ${fovEdge(1)} Z`, fill: 'url(#traffix-fov)' });
-el(gFov, 'path', { d: `M${fovEdge(-1)} L${LENS.x},${LENS.y} L${fovEdge(1)}`, fill: 'none', stroke: 'url(#traffix-fov-edge)', 'stroke-width': 2, 'stroke-dasharray': '8 7' });
+el(gFov, 'path', { d: `M${LENS.x},${LENS.y} L${fovEdge(-1)} A${FOV.r},${FOV.r} 0 0 1 ${fovEdge(1)} Z`, fill: C.cobalt, 'fill-opacity': FOV.tint });
+el(gFov, 'path', { d: `M${fovEdge(-1)} L${LENS.x},${LENS.y} L${fovEdge(1)}`, fill: 'none', stroke: C.cobalt, 'stroke-width': 1.5, 'stroke-dasharray': '8 7' });
 
-/* vehicles: a body over its shadow with a shaded cabin. Once the device runs, each takes detection brackets,
-   and a moving one keeps them with its earlier positions trailing behind. */
+/* vehicles: a body with its cabin. Once the device runs, each takes detection brackets, and a moving one keeps
+   them with its earlier positions trailing behind. */
 const gCars = el(gStreet, 'g', {});
 gCars.dataset.bleed = '';            // traffic runs on past the edge of the junction shots
 const boxes = [], tracks = [];
 const vehicle = (along, dir) => {
   const g = el(gCars, 'g', {});
   const [w, h] = along === 'x' ? [CAR.l, CAR.w] : [CAR.w, CAR.l];
-  el(g, 'rect', { x: -w / 2 + 4, y: -h / 2 + 5, width: w, height: h, rx: 6, fill: C.rule, opacity: .55 });
   el(g, 'rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 6, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
   el(g, 'rect', { x: -w / 2 + CAR.inset, y: -h / 2 + CAR.inset, width: w - 2 * CAR.inset, height: h - 2 * CAR.inset, rx: 3, fill: C.pale, stroke: C.ink, 'stroke-width': 1 });
   boxes.push(brackets(g, w + 2 * CAR.pad, h + 2 * CAR.pad, C.teal));
@@ -253,10 +246,9 @@ el(gDevice, 'rect', { x: DEV.x - DEV.w / 2 + 6, y: DEV.y - DEV.h / 2 + 6, width:
 for (let k = 1; k <= 3; k++) line(gDevice, DEV.x - DEV.w / 2 + 6 + k * (DEV.w - 12) / 4, DEV.y - 6, DEV.x - DEV.w / 2 + 6 + k * (DEV.w - 12) / 4, DEV.y + 6, C.cobalt, 1.5);
 
 /* the device's panel: what it runs, how fast, and a frame counter that advances 60 times a second. It is an
-   opaque card over its shadow, so the block's edge does not show through it. */
+   opaque card, so the block's edge does not show through it. */
 const FPS = 60;
 const gPanel = el(gStreet, 'g', { id: 'traffix-panel' });
-el(gPanel, 'rect', { x: PANEL.x0 + BLD.shadow, y: PANEL.y0 + BLD.shadow, width: PANEL.w, height: PANEL.y1 - PANEL.y0, fill: C.rule, opacity: .55 });
 el(gPanel, 'rect', { x: PANEL.x0, y: PANEL.y0, width: PANEL.w, height: PANEL.y1 - PANEL.y0, fill: '#fff', stroke: C.cobalt, 'stroke-width': 2 });
 el(gPanel, 'rect', { x: PANEL.x0 + 6, y: PANEL.y0 + 6, width: PANEL.w - 12, height: PANEL.y1 - PANEL.y0 - 12, fill: 'none', stroke: C.cobalt, 'stroke-width': 1 });
 line(gPanel, PANEL.x1, DEV.y, DEV.x - DEV.w / 2, DEV.y, C.cobalt, 2);

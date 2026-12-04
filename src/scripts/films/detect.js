@@ -30,7 +30,6 @@ const TUNE = [[.25, .62], [.70, .38], [.45, .81]];   // each setting's marker be
 const VIEW = { x: DET.x0 + 28, y: 722, w: 220, h: 160, px: 4, pad: 6, sizes: [1, 1.5, 2.1], loose: 1.5 };
 const LABEL_GAP = 22;                                // from a panel's top edge up to its label's baseline
 const BR = { foot: { pad: 4, tick: 7 }, panel: { pad: 14, tick: 20 } };
-const SHADOW = 10;                                   // offset of the flat shadow behind each sheet
 const SKYLINE = [[-770, 54, 150], [-700, 70, 230], [-610, 60, 120], [-470, 80, 190], [-370, 56, 110], [-290, 64, 260], [-210, 40, 140]];   // [x, width, height]
 const ROOFS = [[2, 2, 7, 4], [11, 3, 5, 7], [27, 2, 8, 5], [38, 4, 8, 6], [3, 21, 9, 5], [13, 23, 3, 5], [28, 21, 6, 7], [37, 22, 9, 4]];   // [column, row, columns, rows]
 
@@ -38,7 +37,7 @@ const FRAMES = {
   open: frame(SIDE.x0, SIDE.top - 70, SIDE.x1, SIDE.ground + 50, 40),
   footage: frame(FOOT.x, FOOT.y - LABEL_GAP - FS, FOOT.x + FOOT.w, FOOT.y + FOOT.h),
   panel: frame(PANEL.x, PANEL.y - LABEL_GAP - FS, PANEL.x + PANEL.w, PANEL.y + PANEL.h, 40),
-  detector: frame(DET.x0, DET.y0 - 20, DET.x1 + SHADOW, DET.y1 + SHADOW, DET.pad),
+  detector: frame(DET.x0, DET.y0 - 20, DET.x1, DET.y1, DET.pad),
 };
 /* the detector shot must leave the panel wholly out of frame */
 if (+FRAMES.detector.split(' ')[1] <= PANEL.y + PANEL.h) throw new Error(`Detector frame ${FRAMES.detector} reaches the panel above it`);
@@ -111,12 +110,8 @@ function pixels(p, c0, r0, cols, rows) {
     if (fill) { const [x, y] = cell(c, r); el(p, 'rect', { x, y, width: FOOT.px, height: FOOT.px, fill }); }
   }
 }
-const sheet = (p, x, y, w, h) => {
-  el(p, 'rect', { x: x + SHADOW, y: y + SHADOW, width: w, height: h, fill: C.pale });
-  el(p, 'rect', { x, y, width: w, height: h, fill: '#fff' });
-};
 const gFoot = group('detect-footage');
-sheet(gFoot, FOOT.x, FOOT.y, FOOT.w, FOOT.h);
+el(gFoot, 'rect', { x: FOOT.x, y: FOOT.y, width: FOOT.w, height: FOOT.h, fill: '#fff' });
 for (const [c, r, cols, rows] of ROOFS) { const [x, y] = cell(c, r); el(gFoot, 'rect', { x, y, width: cols * FOOT.px, height: rows * FOOT.px, fill: C.rule, 'fill-opacity': .3 }); }
 for (let r = 0; r <= FOOT.rows; r += 2) line(gFoot, FOOT.x - (r % 10 ? 5 : 10), FOOT.y + r * FOOT.px, FOOT.x, FOOT.y + r * FOOT.px, C.ink, 1.2);
 pixels(gFoot, 0, 0, FOOT.cols, FOOT.rows);
@@ -137,7 +132,7 @@ line(pass, 0, FOOT.y, 0, FOOT.y + FOOT.h, C.teal, 2.5);
 /* the region's own pixels and grid, which travel to the panel and grow; the grid's stroke is set so it
    reads at the panel's scale */
 const gPanelBack = group('detect-panelBack');
-sheet(gPanelBack, PANEL.x, PANEL.y, PANEL.w, PANEL.h);
+el(gPanelBack, 'rect', { x: PANEL.x, y: PANEL.y, width: PANEL.w, height: PANEL.h, fill: '#fff' });
 for (let r = 0; r <= REG.rows; r++) line(gPanelBack, PANEL.x - 12, PANEL.y + r * FOOT.px * S, PANEL.x, PANEL.y + r * FOOT.px * S, C.ink, 1.2);
 const gCrop = group('detect-crop');
 el(gCrop, 'rect', { x: REG.x, y: REG.y, width: REG.w, height: REG.h, fill: '#fff' });
@@ -208,7 +203,6 @@ const panelBoxes = CARS.filter(([c, r, h]) => h && c >= REG.c && c + 3 <= REG.c 
 
 /* the detector: a double-outlined block with three tick scales whose markers move to their retuned settings */
 const gDet = group('detect-detector');
-el(gDet, 'rect', { x: DET.x0 + SHADOW, y: DET.y0 + SHADOW, width: DET.x1 - DET.x0, height: DET.y1 - DET.y0, fill: C.pale });
 el(gDet, 'rect', { x: DET.x0, y: DET.y0, width: DET.x1 - DET.x0, height: DET.y1 - DET.y0, fill: '#fff', stroke: C.violet, 'stroke-width': 2 });
 el(gDet, 'rect', { x: DET.x0 + 7, y: DET.y0 + 7, width: DET.x1 - DET.x0 - 14, height: DET.y1 - DET.y0 - 14, fill: 'none', stroke: C.violet, 'stroke-width': 1 });
 label(gDet, DET.x0 + 28, DET.y0 + 46, 'Detectron2', C.violet);
