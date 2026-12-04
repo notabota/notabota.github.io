@@ -11,9 +11,9 @@ drawn mechanisms and motion, never through decoration.
   mark restricted or high-risk areas. No gradients, no shading tiers that fake volume, no texture.
 - Depth: none. No drop shadows or offset copies of a shape, no thickness plates, bevels, knurling or 3D surfaces, no
   SVG filters (blur, glow). Objects are outlines at the house stroke widths.
-- Detail: an element is drawn only when it explains the mechanism the caption names (a layer, a wire, a node, a
-  track, a range, a stage). Ornament that explains nothing (skylines, wireframe contours on a body, device buttons)
-  is left out.
+- Detail: crafted, detailed drawing is welcome when it tells a technical viewer something about the system (a layer,
+  a wire, a node, a track, a range, a stage, how a part works). An element that is only there to look rich and says
+  nothing is left out.
 - Motion: eased tweens that land and settle; one idea per beat.
 
 `tools/film-checks/style.js` checks the rendered films against the colour, gradient, filter and shadow rules.
