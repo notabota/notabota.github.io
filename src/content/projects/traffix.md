@@ -1,10 +1,10 @@
 ---
 title: "Traffix"
-summary: "A platform monitors traffic and forecasts congestion across Da Nang from the city's street cameras."
+summary: "Edge devices on Da Nang's street cameras and a city platform count traffic, flag incidents, forecast congestion and recommend signal timing."
 year: "2020 to 2024"
 kind: system
 role: "Software System Engineer, BK Engineering and Construction"
-keywords: [object detection, traffic monitoring, congestion forecasting]
+keywords: [object detection, multi-object tracking, incident detection, congestion forecasting, signal timing]
 stack: [PyTorch, YOLOv8, OpenCV, Firebase, Flutter, React]
 figure: traffix
 links:
@@ -31,6 +31,6 @@ media:
     caption: "Dashboard home: the latest status of major streets, the monitored areas and alerts for each street."
 ---
 
-IoT devices on 21 of Da Nang's city cameras run real-time vehicle detection with YOLOv8 at 60 frames per second and handle more than 50 vehicles per frame. A monitoring and congestion forecasting platform covers more than 200 city routes, and deployed areas recorded a 27% lower accident rate.
+Traffix is a traffic intelligence system for the city of Da Nang. Edge devices on 21 of the city's cameras run real-time vehicle detection with YOLOv8 at 60 frames per second and handle more than 50 vehicles per frame. Each device tracks every vehicle, classifies its type, counts the flow of each lane and each turn, and flags incidents such as a stopped vehicle, a collision or a vehicle travelling the wrong way. ENet lane segmentation gives each camera the lanes its counts refer to.
 
-The project began as a 2022 high-school study of automatic traffic control for Da Nang. That study combined YOLOv7 detection, ENet lane segmentation and XGBoost congestion prediction, and its road trials ran in July 2022.
+A platform fuses the cameras into one live map of the city. It monitors and forecasts congestion across more than 200 city routes with an XGBoost model, and it recommends signal timing changes to traffic operators. Deployed areas recorded a 27% lower accident rate.
