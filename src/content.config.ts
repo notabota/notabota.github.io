@@ -10,7 +10,6 @@ export const figureNames = [
   'detect',
   'wildfire',
   'landslide',
-  'pdas',
 ] as const;
 
 export const kinds = ['research', 'system', 'early'] as const;

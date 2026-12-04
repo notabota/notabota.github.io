@@ -10,5 +10,4 @@ export const figureLabels: Record<FigureName, string> = {
   detect: 'A high-mounted camera sees vehicles as a few pixels; super-resolution upscales the frame and a modified Detectron2 detects each vehicle',
   wildfire: 'Eight fire-detection devices, each with a sensing range, report to a backend; a fire spreads into the range of the nearest device, which detects it, and an automated alert is sent',
   landslide: 'A landslide risk heatmap on a map, a push alert, and directions from the user to the nearest safe point',
-  pdas: 'Spoken screening questions, a read-aloud test whose transcript is compared with the text, eye tracking during reading, and a dashboard record',
 };
