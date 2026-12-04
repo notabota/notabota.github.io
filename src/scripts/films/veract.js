@@ -306,7 +306,7 @@ function shots({ tl, beat, cam, enter, leave, draw, hold }) {
     return ran + .6 - t;
   });
 
-  beat('Across 1,080 episodes and four frontier models: 80.1% task success, zero violations.', t => {
+  beat('Across 28,080 episodes and four frontier models: 80.1% task success, zero violations.', t => {
     cam(t, FRAMES.results, 1.4);
     enter(t + .7, '#veract-results', .6);
     tl.to(successClip, { attr: { width: (fullCols + 1) * FIELD.pitch }, duration: 1.5, ease: 'power2.inOut' }, t + 1.3)

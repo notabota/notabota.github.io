@@ -29,7 +29,7 @@ const projectCount = (await listedProjects()).length;
     <div class="lead-grid">
       <p>My research is on machine learning whose behaviour can be bounded or verified before it is deployed in high-stakes domains: closed-form bounds on how an adapter changes a language model (DIAL), and solver-checked actions for large language model (LLM) agents (VerAct). In clinical decision support, language models only extract and cite information, and a deterministic rule engine makes the decision.</p>
       <div class="interests"><p class="interests-head">interests</p>
-        <ul><li>trustworthy and robust machine learning</li><li>LLM agents</li><li>spatio-temporal and time-series modelling</li><li>multimodal AI</li></ul></div>
+        <div class="tags interest-tags"><span class="keyword">trustworthy and robust machine learning</span><span class="keyword">LLM agents</span><span class="keyword">spatio-temporal and time-series modelling</span><span class="keyword">multimodal AI</span></div></div>
     </div>
   </section>
 
@@ -49,7 +49,7 @@ const projectCount = (await listedProjects()).length;
       <div class="pub-text">
         <h3><a class="pub-link" href={href.veract}>VerAct: A Two-Layer Architecture for Provably Safe LLM Agent Planning</a></h3>
         <p class="authors"><b>Nguyen Vu Nguyen</b></p>
-        <p class="summary">A large language model proposes each action and a Z3 solver checks it against formal constraints before it runs, reaching 80.1% task success with zero constraint violations over 1,080 episodes on four frontier models.</p>
+        <p class="summary">A large language model proposes each action and a Z3 solver checks it against formal constraints before it runs, reaching 80.1% task success with zero constraint violations across 28,080 episodes on four frontier models.</p>
         <div class="meta"><span class="venue v-cita">CITA 2026</span><span>Springer LNCS</span><span class="meta-links"><a target="_blank" rel="noopener" href="https://www.researchgate.net/publication/414529534_VerAct_A_Two-Layer_Architecture_for_Provably_Safe_LLM_Agent_Planning">paper</a><a target="_blank" rel="noopener" href="https://github.com/notabota/VerAct">code</a></span></div>
       </div>
     </article>
