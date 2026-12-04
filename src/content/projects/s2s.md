@@ -1,11 +1,11 @@
 ---
 title: "S2S"
-summary: "Two phones joined by a QR code turn speech into sign language and signs into speech."
+summary: "Two phones joined by a QR code carry a real-time conversation between a hearing person and a Deaf person, turning speech into American Sign Language and signing into speech."
 year: "2026"
 kind: system
 role: "Team member"
 team: [Phan Duy Viet Vo, Hoang Ngoc Anh Pham, Thi Hoai Phuong Nguyen, Quynh Huong Pham, Linh Phan]
-keywords: [sign language translation, accessibility]
+keywords: [sign language translation, sign language recognition, signing avatar, real-time communication, accessibility]
 stack: [Python, 3D animation, sign recognition]
 figure: s2s
 links: []
@@ -59,6 +59,12 @@ media:
     caption: "S2S placed second at the 2026 University of Wollongong TechExpo."
 ---
 
-A hearing person and a Deaf person scan a QR code on their own phones and are connected, with nothing to install. When the hearing person speaks, a 3D character on the other phone signs the words in American Sign Language. When the Deaf person signs, the signs are recognised and spoken on the hearing person's phone.
+S2S is a real-time, two-way conversation system for a hearing person and a Deaf person. Each scans a QR code on their own phone and the two are connected, with nothing to install. Both directions run during one conversation, and each person receives the other's turn on their own phone.
+
+When the hearing person speaks, a 3D character on the Deaf person's phone signs the sentence in American Sign Language (ASL). Four stages carry the speech to the character. Speech recognition transcribes it, 5 ASL grammar rules reorder it, a sign script describes each sign, and inverse kinematics retargeting moves the character's arm bones. The character signs with ASL grammar rather than word by word.
+
+When the Deaf person signs, the camera tracks 543 body landmarks, the movement is segmented into signs, an I3D network recognises each one among 52 signs, and a language and voice stage speaks the sentence on the hearing person's phone in one of 4 voice tones.
+
+The same engine serves face-to-face talk, classes and calls.
 
 Dr Hoang Thanh Le supervises the project.
