@@ -438,7 +438,7 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
     return 3.2;
   });
 
-  beat('The hearing person’s speech is transcribed, then reordered by ASL grammar rules.', t => {
+  beat('The hearing person’s speech is transcribed and reordered for American Sign Language.', t => {
     leave(t, [gQR, gScanA, gScanB, whoA, whoB]);
     cam(t + .3, FRAMES.rowA, MOVE);
     tl.to(gSideB, { x: 0, duration: MOVE, ease: 'expo.inOut' }, t + .3);
