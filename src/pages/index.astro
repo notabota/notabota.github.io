@@ -4,6 +4,7 @@ import { listedProjects } from '../data/projects';
 import PageLayout from '../layouts/PageLayout.astro';
 import Figure from '../components/Figure.astro';
 import { pdfLink } from '../lib/public-file';
+import { sortedEvents } from '../data/events';
 
 /* Each publication opens its project page; a missing entry fails the build rather than shipping a dead link. */
 async function projectHref(id: string): Promise<string> {
@@ -28,6 +29,15 @@ const projectCount = (await listedProjects()).length;
     <h2>research</h2>
     <p>I build machine learning that behaves predictably where mistakes are costly. My work bounds how language models change behaviour and verifies what large language model (LLM) agents may do before they act.</p>
     <p class="interests">Interests: trustworthy and robust ML, LLM agents, spatio-temporal modelling, multimodal AI.</p>
+  </section>
+
+  <section id="news">
+    <h2>news</h2>
+    <ol class="news">
+      {sortedEvents.map((event) => (
+        <li class="row"><time class="when" datetime={event.month}>{event.label}</time><p>{event.text}</p></li>
+      ))}
+    </ol>
   </section>
 
   <section id="publications">

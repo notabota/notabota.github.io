@@ -1,5 +1,6 @@
 ---
 import { listedProjects } from '../data/projects';
+import { sortedEvents } from '../data/events';
 
 interface Props {
   current: 'home' | 'projects' | 'other';
@@ -9,8 +10,9 @@ const { current } = Astro.props;
 const home = current === 'home';
 const prefix = home ? '' : '/';
 const Name = home ? 'h1' : 'p';
-const sections = ['research', 'publications', 'experience', 'education'] as const;
+const sections = ['research', 'news', 'publications', 'experience', 'education'] as const;
 const projectCount = (await listedProjects()).length;
+const [latest] = sortedEvents;
 ---
 
 <aside class="sidebar">
@@ -39,6 +41,8 @@ const projectCount = (await listedProjects()).length;
   <a class="page-link" href="/projects/" aria-current={current === 'projects' ? 'page' : undefined}>
     <span>projects archive</span><span class="page-count">{projectCount}</span>
   </a>
-  <div class="now"><span class="mono">december 2026</span>Presenting DIAL at NeurIPS 2026, Sydney.</div>
-  <div class="now"><span class="mono">july 2026</span>Presented VerAct at CITA 2026, Ha Long Bay.</div>
+  <section class="events" aria-label="Events">
+    <p class="now"><time class="mono" datetime={latest.month}>{latest.label}</time>{latest.text}</p>
+    <a class="now-more" href={`${prefix}#news`}>all news <span>{sortedEvents.length}</span></a>
+  </section>
 </aside>
