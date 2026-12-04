@@ -1,6 +1,6 @@
 ---
 title: "DIAL"
-summary: "A single scalar input to an adapter changes the share of requests a language model refuses monotonically, and the adapter's change to the model's hidden state stays within a bound computed from its weights."
+summary: "A single scalar input to an adapter controls how often a language model refuses, and the adapter's change to the model's hidden state is monotone in that input and stays within a bound computed from its weights."
 year: "2026"
 kind: research
 role: "Sole author"
@@ -69,6 +69,6 @@ media:
     caption: "Lab presentation, from how a language model writes a reply to the theorems and the refusal results."
 ---
 
-DIAL is a parameter-efficient adapter that controls, through a single scalar input, how often a language model refuses. Its effect on the model changes monotonically with that input and is bounded, and the bound is computed in closed form from the adapter's weights.
+DIAL is a parameter-efficient adapter that controls, through a single scalar input, how often a language model refuses. Its change to the model's hidden state is monotone in that input and bounded for every input and every control value, and the bound is computed in closed form from the adapter's weights. In experiments the refusal rate also changes monotonically with the input.
 
-It is trained jointly with LoRA and evaluated across five model families, against steering, conditioning and fine-tuning baselines.
+It is trained jointly with LoRA and evaluated on five base models from four architecture families, against steering, conditioning and fine-tuning baselines.
