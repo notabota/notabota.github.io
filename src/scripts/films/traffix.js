@@ -24,10 +24,16 @@ const MARK = 12, PULSE = 34;                          // camera marker half-side
 /* detail units, origin at the junction centre */
 const REACH = 1100;                                   // detail roads run this far each way, past every junction frame
 const LN = RW / 2;                                    // lane centre offset from the road centre
-const STOP = RW + 16;                                 // stop line distance from the junction centre
+const WALK = 5 * ZOOM;                                // pavement between a kerb and its block; the map blocks keep the same inset
+const ZEBRA = { set: 5, depth: 20, w: 9 };            // pedestrian crossing: stripe length along the road, stripe width and gap
+const STOP = RW + ZEBRA.set + ZEBRA.depth + 5;        // stop line distance from the junction centre, behind the crossing
 const CAR = { l: 60, w: 30, inset: 5, pad: 8, tick: 10, gap: 26 };
-const BLD = { w: 200, h: 130, gap: 44, set: 48 };    // building footprints and their setback from the kerb
+const TRACK = { n: 4, step: 16, r: 3.5 };             // earlier positions drawn behind a tracked vehicle
+const BLD = { w: 200, h: 130, gap: 44, set: WALK + 16, shadow: 6 };   // building footprints and their setback from the kerb
 const CAM = { x: -140, y: -150, l: 52, w: 30 };       // the city camera on the north-west corner, facing the junction
+const LENS = { x: CAM.x + CAM.l / 2 + 6, y: CAM.y };  // in the camera's own axes, before its 45 degree turn
+const FOV = { half: 35, r: 560 };                     // field of view: half-angle in degrees, and the distance it fades out over
+const COUNT_LINE = { x: 160, over: 10, w: 3, pulse: .6, ring: [8, 34] };   // counting line across the east arm
 const DEV = { x: CAM.x, y: -270, w: 72, h: 44 };
 const PANEL = { x1: DEV.x - DEV.w / 2 - 24, w: 10 * CH + 56, pad: 28, lh: 46 };
 PANEL.x0 = PANEL.x1 - PANEL.w;
@@ -51,7 +57,7 @@ const dframe = (x0, y0, x1, y1, pad) => {
 };
 const FRAMES = {
   open: dframe(PANEL.x0 + 8, -290, 400, 250, 30),
-  panel: dframe(PANEL.x0, PANEL.y0, RW + 20, RW + 40, 40),   // the device and its panel, with the junction it watches
+  panel: dframe(PANEL.x0, PANEL.y0, COUNT_LINE.x + 30, RW + 40, 40),   // the device and its panel, with the junction and the counting line
   wide: frame(CITY.x0, CITY.y0, CITY.x1, CITY.y1, 36),
   forecast: frame(500, 150, 920, 400),
   deployed: frame(330, 180, 910, 550),
@@ -89,18 +95,32 @@ const CAMERAS = [];
 for (const y of YS) for (const x of XS) if (inCity(x, y) && !NO_CAMERA.has(`${x},${y}`)) CAMERAS.push([x, y]);
 if (CAMERAS.length !== CAMERA_COUNT) throw new Error(`Traffix map places ${CAMERAS.length} cameras, expected ${CAMERA_COUNT}`);
 
+/* city blocks: shaded ground set back from each road by the pavement; two blocks with no road between them
+   overlap, so they read as one */
+const gBlocks = el(gMap, 'g', { id: 'traffix-blocks' });
+gBlocks.dataset.bleed = '';
+const BLOCK_SET = MAP_RW + WALK / ZOOM;
+XS.slice(0, -1).forEach((x, i) => YS.slice(0, -1).forEach((y, j) => {
+  const x0 = GAPS.has(`V${x},${y}`) ? x - 1 : x + BLOCK_SET, x1 = GAPS.has(`V${XS[i + 1]},${y}`) ? XS[i + 1] + 1 : XS[i + 1] - BLOCK_SET;
+  el(gBlocks, 'rect', { x: x0, y: y + BLOCK_SET, width: x1 - x0, height: YS[j + 1] - y - 2 * BLOCK_SET, fill: C.pale });
+}));
+
 const gTint = el(gMap, 'g', { id: 'traffix-tint' });
 for (const [x0, y0, x1, y1] of TINT) el(gTint, 'rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: '#DDEFEF' });
 const gRoads = el(gMap, 'g', { id: 'traffix-roads' });
 gRoads.dataset.bleed = '';            // the city runs on past the edge of every map shot
 roads(gRoads, SEGS, MAP_RW, RAIL, { w: 1.5, dash: '1.5 6' });
 
-/* monitored routes: the city's segments take a cobalt centre line, rippling out from the junction */
+/* monitored routes: the city's segments take a cobalt centre line, rippling out from the junction. Its dots
+   drift along the road as traffic flows, one direction per road. */
 const gWatch = el(gMap, 'g', { id: 'traffix-watch' });
 gWatch.dataset.bleed = '';
+const FLOW = { dot: .1, gap: 9, speed: 12 };          // dot pattern of a monitored route and its drift in map units a second
+FLOW.period = FLOW.dot + FLOW.gap;
 const dist = ([x1, y1, x2, y2]) => Math.hypot((x1 + x2) / 2 - J.x, (y1 + y2) / 2 - J.y);
-const watched = SEGS.filter(([x1, y1, x2, y2]) => inCity(x1, y1) && inCity(x2, y2)).sort((a, b) => dist(a) - dist(b))
-  .map(s => line(gWatch, ...s, C.cobalt, 3.5, { 'stroke-dasharray': '0.1 9', 'stroke-linecap': 'round' }));
+const watchedSegs = SEGS.filter(([x1, y1, x2, y2]) => inCity(x1, y1) && inCity(x2, y2)).sort((a, b) => dist(a) - dist(b));
+const watched = watchedSegs.map(s => line(gWatch, ...s, C.cobalt, 3.5, { 'stroke-dasharray': `${FLOW.dot} ${FLOW.gap}`, 'stroke-linecap': 'round' }));
+const flowDir = watchedSegs.map(([x1, y1, x2]) => ((x1 === x2 ? XS.indexOf(x1) : YS.indexOf(y1)) % 2 ? 1 : -1));
 
 const congested = el(gMap, 'path', { id: 'traffix-congested', d: CONGESTED, fill: 'none', stroke: C.orange, 'stroke-width': 2 * MAP_RW - RAIL - 2, pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 });
 const gForecast = el(gMap, 'g', { id: 'traffix-forecast' });
@@ -136,43 +156,88 @@ const rate = label(gPlot, BAR.x1, BAR.y + BAR.h + BAR.major + 48, '', C.teal, 'm
 /* the junction in detail, scaled down to its place on the map */
 const gStreet = group('traffix-street');
 gStreet.setAttribute('transform', `translate(${J.x} ${J.y}) scale(${1 / ZOOM})`);
+const gGround = el(gStreet, 'g', {});
+gGround.dataset.bleed = '';
+for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+  el(gGround, 'rect', { x: sx > 0 ? RW + WALK : -REACH, y: sy > 0 ? RW + WALK : -REACH, width: REACH - RW - WALK, height: REACH - RW - WALK, fill: C.pale });
+}
 const gDRoads = el(gStreet, 'g', {});
 gDRoads.dataset.bleed = '';
 roads(gDRoads, [[-REACH, 0, REACH, 0], [0, -REACH, 0, REACH]], RW, RAIL, { w: 3, dash: '3 14' });
+/* a pedestrian crossing on each arm; the stripes run along the arm's direction of travel */
+const gZebra = el(gStreet, 'g', {});
+const stripes = Math.floor((2 * RW - ZEBRA.w) / (2 * ZEBRA.w));
+for (const s of [-1, 1]) for (let k = 0; k < stripes; k++) {
+  const across = -(2 * stripes - 1) * ZEBRA.w / 2 + 2 * k * ZEBRA.w, along = s > 0 ? RW + ZEBRA.set : -RW - ZEBRA.set - ZEBRA.depth;
+  el(gZebra, 'rect', { x: across, y: along, width: ZEBRA.w, height: ZEBRA.depth, fill: C.rule });
+  el(gZebra, 'rect', { x: along, y: across, width: ZEBRA.depth, height: ZEBRA.w, fill: C.rule });
+}
 line(gStreet, -RW, -STOP, 0, -STOP, C.ink, 4);       // southbound traffic waits north of the junction
 line(gStreet, 0, STOP, RW, STOP, C.ink, 4);          // northbound traffic waits south of it
 
-/* building footprints set back from the kerb, in every corner block but the camera's */
+/* building footprints set back from the kerb, in every corner block but the camera's, each over its shadow */
 const gBuild = el(gStreet, 'g', {});
 gBuild.dataset.bleed = '';
 for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1]]) {
   for (let x = RW + BLD.set; x + BLD.w <= REACH; x += BLD.w + BLD.gap) for (let y = RW + BLD.set; y + BLD.h <= REACH; y += BLD.h + BLD.gap) {
     const x0 = sx > 0 ? x : -x - BLD.w, y0 = sy > 0 ? y : -y - BLD.h;
-    el(gBuild, 'rect', { x: x0, y: y0, width: BLD.w, height: BLD.h, fill: 'none', stroke: C.rule, 'stroke-width': 2 });
+    el(gBuild, 'rect', { x: x0 + BLD.shadow, y: y0 + BLD.shadow, width: BLD.w, height: BLD.h, fill: C.rule, opacity: .55 });
+    el(gBuild, 'rect', { x: x0, y: y0, width: BLD.w, height: BLD.h, fill: '#fff', stroke: C.rule, 'stroke-width': 2 });
     el(gBuild, 'rect', { x: x0 + 8, y: y0 + 8, width: BLD.w - 16, height: BLD.h - 16, fill: 'none', stroke: C.rule, 'stroke-width': 1 });
   }
 }
 
-/* vehicles: double outlines, each with detection brackets that appear once the device runs */
+/* the camera's field of view: a wedge from the lens that fades with distance, so it has no far edge */
+const defs = el(svg, 'defs', {});
+for (const [id, near] of [['traffix-fov', .2], ['traffix-fov-edge', .8]]) {
+  const g = el(defs, 'radialGradient', { id, gradientUnits: 'userSpaceOnUse', cx: LENS.x, cy: LENS.y, r: FOV.r });
+  el(g, 'stop', { offset: 0, 'stop-color': C.cobalt, 'stop-opacity': near });
+  el(g, 'stop', { offset: 1, 'stop-color': C.cobalt, 'stop-opacity': 0 });
+}
+const gFov = el(gStreet, 'g', { transform: `rotate(45 ${CAM.x} ${CAM.y})` });
+gFov.dataset.bleed = '';
+const fovEdge = s => `${LENS.x + FOV.r * Math.cos(FOV.half * Math.PI / 180)},${LENS.y + s * FOV.r * Math.sin(FOV.half * Math.PI / 180)}`;
+el(gFov, 'path', { d: `M${LENS.x},${LENS.y} L${fovEdge(-1)} A${FOV.r},${FOV.r} 0 0 1 ${fovEdge(1)} Z`, fill: 'url(#traffix-fov)' });
+el(gFov, 'path', { d: `M${fovEdge(-1)} L${LENS.x},${LENS.y} L${fovEdge(1)}`, fill: 'none', stroke: 'url(#traffix-fov-edge)', 'stroke-width': 2, 'stroke-dasharray': '8 7' });
+
+/* vehicles: a body over its shadow with a shaded cabin. Once the device runs, each takes detection brackets,
+   and a moving one keeps them with its earlier positions trailing behind. */
 const gCars = el(gStreet, 'g', {});
 gCars.dataset.bleed = '';            // traffic runs on past the edge of the junction shots
-const boxes = [];
-const vehicle = along => {
+const boxes = [], tracks = [];
+const vehicle = (along, dir) => {
   const g = el(gCars, 'g', {});
   const [w, h] = along === 'x' ? [CAR.l, CAR.w] : [CAR.w, CAR.l];
+  el(g, 'rect', { x: -w / 2 + 4, y: -h / 2 + 5, width: w, height: h, rx: 6, fill: C.rule, opacity: .55 });
   el(g, 'rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 6, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
-  el(g, 'rect', { x: -w / 2 + CAR.inset, y: -h / 2 + CAR.inset, width: w - 2 * CAR.inset, height: h - 2 * CAR.inset, rx: 3, fill: 'none', stroke: C.ink, 'stroke-width': 1 });
+  el(g, 'rect', { x: -w / 2 + CAR.inset, y: -h / 2 + CAR.inset, width: w - 2 * CAR.inset, height: h - 2 * CAR.inset, rx: 3, fill: C.pale, stroke: C.ink, 'stroke-width': 1 });
   boxes.push(brackets(g, w + 2 * CAR.pad, h + 2 * CAR.pad, C.teal));
+  if (dir) {
+    const track = el(g, 'g', {});
+    for (let k = 1; k <= TRACK.n; k++) el(track, 'circle', { cx: -dir * (w / 2 + CAR.pad + k * TRACK.step), cy: 0, r: TRACK.r, fill: C.teal, opacity: 1 - (k - 1) / TRACK.n });
+    tracks.push(track);
+  }
   return g;
 };
 [[-LN, -1], [LN, 1]].forEach(([x, s]) => [0, 1, 2].forEach(k => {
-  vehicle('y').setAttribute('transform', `translate(${x},${s * (STOP + 10 + CAR.l / 2 + k * (CAR.l + CAR.gap))})`);
+  vehicle('y', 0).setAttribute('transform', `translate(${x},${s * (STOP + 10 + CAR.l / 2 + k * (CAR.l + CAR.gap))})`);
 }));
 /* moving traffic: eastbound south of the centre line, westbound north of it */
+const SPAN = 2 * REACH, TRAVEL = SPAN + 2 * CAR.l;
 const LANES = [{ y: LN, dir: 1, n: 4, speed: 170 }, { y: -LN, dir: -1, n: 3, speed: 150 }];
-const SPAN = 2 * REACH;
 const movers = [];
-LANES.forEach(lane => { for (let k = 0; k < lane.n; k++) movers.push({ g: vehicle('x'), lane, phase: k / lane.n }); });
+LANES.forEach(lane => { for (let k = 0; k < lane.n; k++) movers.push({ g: vehicle('x', lane.dir), lane, phase: k / lane.n }); });
+
+/* the counting line: each vehicle that crosses it is one traffic event. The line thickens and a ring spreads
+   from the crossing, and the number under it is the events since the device started. */
+const gCount = el(gStreet, 'g', { id: 'traffix-count' });
+const countLine = line(gCount, COUNT_LINE.x, -RW - COUNT_LINE.over, COUNT_LINE.x, RW + COUNT_LINE.over, C.teal, COUNT_LINE.w, { 'stroke-dasharray': '10 7' });
+for (const lane of LANES) {
+  const reached = (COUNT_LINE.x + REACH + CAR.l) / TRAVEL;
+  lane.crossing = lane.dir > 0 ? reached : 1 - reached;   // share of a pass at which a vehicle is on the line
+  lane.ring = el(gCount, 'circle', { cx: COUNT_LINE.x, cy: lane.y, r: COUNT_LINE.ring[0], fill: 'none', stroke: C.teal, 'stroke-width': 2 });
+}
+const events = label(gCount, COUNT_LINE.x, RW + COUNT_LINE.over + 10 + FS * .72, '', C.teal, 'middle');   // on the south pavement, clear of the field of view's edge
 
 /* the camera and its device */
 const gCam = el(gStreet, 'g', { transform: `rotate(45 ${CAM.x} ${CAM.y})` });
@@ -186,14 +251,16 @@ line(gDevice, DEV.x, DEV.y + DEV.h / 2, DEV.x, CAM.y - CAM.l / 2, C.cobalt, 2);
 el(gDevice, 'rect', { x: DEV.x - DEV.w / 2, y: DEV.y - DEV.h / 2, width: DEV.w, height: DEV.h, fill: '#fff', stroke: C.cobalt, 'stroke-width': 2 });
 el(gDevice, 'rect', { x: DEV.x - DEV.w / 2 + 6, y: DEV.y - DEV.h / 2 + 6, width: DEV.w - 12, height: DEV.h - 12, fill: 'none', stroke: C.cobalt, 'stroke-width': 1 });
 for (let k = 1; k <= 3; k++) line(gDevice, DEV.x - DEV.w / 2 + 6 + k * (DEV.w - 12) / 4, DEV.y - 6, DEV.x - DEV.w / 2 + 6 + k * (DEV.w - 12) / 4, DEV.y + 6, C.cobalt, 1.5);
-const devTag = label(gStreet, PANEL.x0 + PANEL.pad, LINE_Y(0), 'IoT device', C.cobalt);
 
-/* the device's panel: what it runs, how fast, and a frame counter that advances 60 times a second */
+/* the device's panel: what it runs, how fast, and a frame counter that advances 60 times a second. It is an
+   opaque card over its shadow, so the block's edge does not show through it. */
 const FPS = 60;
 const gPanel = el(gStreet, 'g', { id: 'traffix-panel' });
-el(gPanel, 'rect', { x: PANEL.x0, y: PANEL.y0, width: PANEL.w, height: PANEL.y1 - PANEL.y0, fill: 'none', stroke: C.cobalt, 'stroke-width': 2 });
+el(gPanel, 'rect', { x: PANEL.x0 + BLD.shadow, y: PANEL.y0 + BLD.shadow, width: PANEL.w, height: PANEL.y1 - PANEL.y0, fill: C.rule, opacity: .55 });
+el(gPanel, 'rect', { x: PANEL.x0, y: PANEL.y0, width: PANEL.w, height: PANEL.y1 - PANEL.y0, fill: '#fff', stroke: C.cobalt, 'stroke-width': 2 });
 el(gPanel, 'rect', { x: PANEL.x0 + 6, y: PANEL.y0 + 6, width: PANEL.w - 12, height: PANEL.y1 - PANEL.y0 - 12, fill: 'none', stroke: C.cobalt, 'stroke-width': 1 });
 line(gPanel, PANEL.x1, DEV.y, DEV.x - DEV.w / 2, DEV.y, C.cobalt, 2);
+const devTag = label(gStreet, PANEL.x0 + PANEL.pad, LINE_Y(0), 'IoT device', C.cobalt);
 const panelLines = [
   label(gStreet, PANEL.x0 + PANEL.pad, LINE_Y(1), 'YOLOv8', C.violet),
   label(gStreet, PANEL.x0 + PANEL.pad, LINE_Y(2), `${FPS} fps`, C.ink),
@@ -202,14 +269,31 @@ const panelLines = [
 const frameCount = panelLines[2];
 
 /* every moving part follows one clock; each lane makes whole passes per loop, so the loop has no cut */
+const clamp = v => Math.min(1, Math.max(0, v));
 const K = { t: 0 }, BARV = { v: 0 }, COUNT = { n: 0 };
-const LOOP = { d: 1 }, pass = {};     // set once the timeline's length is known
+const LOOP = { d: 1, flow: 0 }, DETECT = { at: 0 };   // set once the timeline's length is known
 function renderClock() {
+  let crossed = 0;
+  for (const lane of LANES) lane.since = Infinity;
   for (const m of movers) {
-    const f = (m.phase + K.t * (pass[m.lane.y] || 0)) % 1;
-    m.g.setAttribute('transform', `translate(${-REACH - CAR.l + (m.lane.dir > 0 ? f : 1 - f) * (SPAN + 2 * CAR.l)},${m.lane.y})`);
+    const lane = m.lane, f = (m.phase + K.t * lane.pass) % 1;
+    m.g.setAttribute('transform', `translate(${-REACH - CAR.l + (lane.dir > 0 ? f : 1 - f) * TRAVEL},${lane.y})`);
+    const passes = m.phase + K.t * lane.pass - lane.crossing;   // whole part: times this vehicle has crossed the line
+    crossed += Math.floor(passes) - Math.floor(m.phase + DETECT.at / LOOP.d * lane.pass - lane.crossing);
+    lane.since = Math.min(lane.since, (passes - Math.floor(passes)) * LOOP.d / lane.pass);
   }
+  let latest = Infinity;
+  for (const lane of LANES) {
+    const u = clamp(lane.since / COUNT_LINE.pulse), [r0, r1] = COUNT_LINE.ring;
+    lane.ring.setAttribute('r', r0 + (r1 - r0) * (1 - (1 - u) ** 3));
+    lane.ring.setAttribute('opacity', 1 - u);
+    latest = Math.min(latest, u);
+  }
+  countLine.setAttribute('stroke-width', COUNT_LINE.w * (2 - latest));
+  events.textContent = String(K.t * LOOP.d < DETECT.at ? 0 : crossed);
   frameCount.textContent = `frame ${String(Math.floor(K.t * LOOP.d * FPS) % 10000).padStart(4, '0')}`;
+  const drift = (K.t * LOOP.flow * FLOW.period) % FLOW.period;
+  watched.forEach((l, k) => l.setAttribute('stroke-dashoffset', -flowDir[k] * drift));
 }
 function renderBar() {
   bar.setAttribute('width', (BAR.x1 - BAR.x0) * (1 - RATE_DROP * BARV.v));
@@ -220,7 +304,6 @@ const renderCount = () => { camCount.textContent = `cameras ${Math.round(COUNT.n
 
 /* camera moves: the width changes geometrically, so a zoom over a factor of 20 reads as steady, and the
    centre moves in step with the width. The detail drawing hands over to the map as the frame widens. */
-const clamp = v => Math.min(1, Math.max(0, v));
 const S_EDGE = Math.log(2 * REACH / ZOOM / W_DETAIL * 0.9) / Math.log(W_MAP / W_DETAIL), FADE = .18;
 function view(A, B, k) {
   const w = A[2] * Math.pow(B[2] / A[2], k), f = B[2] === A[2] ? k : (w - A[2]) / (B[2] - A[2]);
@@ -237,7 +320,7 @@ function setup({ tl }) {
   tl.set(gStreet, { opacity: 1 }, 0).set(gMap, { opacity: 0 }, 0)
     .set([gTint, ...watched, ...dashes.flat(), ...rings, ...marks, camCount, congestedTag, forecastTag, gPlot], { opacity: 0 }, 0)
     .set(congested, { attr: { 'stroke-dashoffset': 1 } }, 0)
-    .set([gDevice, devTag, gPanel, ...panelLines, ...boxes], { opacity: 0 }, 0)
+    .set([gDevice, devTag, gPanel, ...panelLines, ...boxes, ...tracks, gCount], { opacity: 0 }, 0)
     .set(camTag, { opacity: 1 }, 0)
     .set(BARV, { v: 0 }, 0).set(COUNT, { n: 0 }, 0);
 }
@@ -251,15 +334,18 @@ function shots({ tl, beat, enter, leave, draw, hold }) {
 
   beat('A city camera in Da Nang watches a junction.', () => 0);
 
-  beat('An IoT device on the camera detects vehicles in real time with YOLOv8.', t => {
+  beat('A device on the camera detects and tracks vehicles in real time.', t => {
     enter(t, gDevice, .6);
     enter(t + .4, devTag, .4);
     tl.to(boxes, { opacity: 1, duration: .3, ease: 'expo.out', stagger: .08 }, t + 1.0);
-    return 1.0 + boxes.length * .08 + .3;
+    DETECT.at = t + 1.0 + boxes.length * .08;
+    enter(DETECT.at, tracks, .5);
+    enter(DETECT.at + .2, gCount, .5);
+    return DETECT.at + .7 - t;
   });
 
   hold();
-  beat('It runs at 60 frames per second, with more than 50 vehicles per frame.', t => {
+  beat('YOLOv8 runs at 60 frames per second, over 50 vehicles per frame.', t => {
     leave(t, camTag);
     move(t, FRAMES.open, FRAMES.panel, MOVE);
     enter(t + MOVE - .1, gPanel, .5);
@@ -267,8 +353,8 @@ function shots({ tl, beat, enter, leave, draw, hold }) {
     return MOVE + .2 + 2 * .3 + .5;
   });
 
-  beat('Across the city, 21 cameras send about 25 million traffic events a day.', t => {
-    leave(t, [gPanel, devTag, ...panelLines]);
+  beat('The city\'s 21 cameras send about 25 million traffic events a day.', t => {
+    leave(t, [gPanel, devTag, ...panelLines, gCount]);
     move(t + .4, FRAMES.panel, FRAMES.wide, ZOOM_MOVE);
     const t1 = t + .4 + ZOOM_MOVE, each = .05;
     tl.to(marks, { opacity: 1, duration: .4, ease: 'expo.out', stagger: each }, t1);
@@ -308,15 +394,16 @@ function shots({ tl, beat, enter, leave, draw, hold }) {
 
   beat('', t => {
     leave(t, [gTint, gPlot, ...marks]);
-    tl.set([gDevice, ...boxes], { opacity: 0 }, t + .3);
+    tl.set([gDevice, ...boxes, ...tracks], { opacity: 0 }, t + .3);
     move(t + .4, FRAMES.deployed, FRAMES.open, ZOOM_MOVE);
     enter(t + .4 + ZOOM_MOVE, camTag, .4);
     return .4 + ZOOM_MOVE + .4;
   });
 
-  /* one clock for the traffic and the frame counter, spanning the loop */
+  /* one clock for the traffic, the counters and the route flow, spanning the loop; each makes whole cycles in it */
   LOOP.d = tl.duration();
-  for (const lane of LANES) pass[lane.y] = Math.max(1, Math.round(LOOP.d * lane.speed / (SPAN + 2 * CAR.l)));
+  for (const lane of LANES) lane.pass = Math.max(1, Math.round(LOOP.d * lane.speed / TRAVEL));
+  LOOP.flow = Math.round(LOOP.d * FLOW.speed / FLOW.period);
   tl.fromTo(K, { t: 0 }, { t: 1, duration: LOOP.d, ease: 'none', immediateRender: false, onUpdate: renderClock }, 0);
 }
 
