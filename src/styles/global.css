@@ -59,16 +59,22 @@ h1, .name { font-size: 30px; line-height: 1.15; font-weight: 600; color: var(--i
 .archive:hover .archive-title { color: var(--cobalt); }
 .archive-count { font: 12.5px 'IBM Plex Mono', monospace; color: var(--muted); }
 .archive-text { font-size: 16px; max-width: 64ch; }
-.events { margin-top: 26px; }
-.now { margin: 0; border-left: 2px solid var(--cobalt); padding: 2px 0 2px 12px; font-size: 14px; color: var(--text); }
-.now .mono { display: block; font-size: 12px; color: var(--cobalt); }
-.now-more { display: inline-flex; gap: 8px; margin: 8px 0 0 14px; font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
-.now-more span { color: var(--tick); }
-.now-more:hover, .now-more:focus-visible { color: var(--cobalt); text-decoration: none; }
-/* the news list on the home page; the latest event keeps the accent */
-.news { margin: 0; padding: 0; list-style: none; }
-.news .row p { margin: 0; font-size: 15px; }
-.news .row:first-child .when { color: var(--cobalt); }
+/* the sidebar stays within the viewport; on a short screen the news list gives up height first */
+.sidebar { max-height: 100vh; display: flex; flex-direction: column; }
+.sidebar > * { flex: none; }
+.events { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; margin-top: 26px; }
+.events-head { margin: 0 0 8px; font: 12px 'IBM Plex Mono', monospace; color: var(--muted); }
+.events-head span { color: var(--tick); }
+/* about three events in view; the next one shows partly under a fade, and the list scrolls with a visible bar */
+.timeline { flex: 0 1 auto; min-height: 0; max-height: 15rem; overflow-y: auto; margin: 0; padding: 0 10px 0 0; list-style: none; font-size: 14px; line-height: 1.45; color: var(--muted); scrollbar-width: thin; scrollbar-color: var(--tick) transparent; mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent); }
+.timeline.at-end { mask-image: none; }
+.timeline:focus-visible { outline: 1px solid var(--cobalt); outline-offset: 4px; }
+.timeline li { border-left: 2px solid var(--rule); padding: 2px 0 2px 12px; }
+.timeline li + li { margin-top: 12px; }
+.timeline .mono { display: block; font-size: 12px; color: var(--muted); }
+/* the latest event keeps the accent */
+.timeline li:first-child { border-left-color: var(--cobalt); color: var(--text); }
+.timeline li:first-child .mono { color: var(--cobalt); }
 
 h2 { font: 500 13px 'IBM Plex Mono', monospace; color: var(--muted); margin: 56px 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--rule); position: relative; }
 h2::after { content: ''; position: absolute; left: 0; bottom: -4px; width: 1px; height: 7px; background: var(--muted); }
@@ -343,7 +349,7 @@ footer { margin-top: 64px; padding-top: 14px; border-top: 1px solid var(--rule);
 @media (max-width: 860px) {
   .layout { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 0 18px; }
   .ruler { display: none; }
-  .sidebar { position: static; padding: 32px 0 32px; }
+  .sidebar { position: static; padding: 32px 0 32px; max-height: none; }
   .sidebar nav { display: none; }
   main { padding-top: 8px; }
   h1, .name, .page-title { font-size: 27px; }

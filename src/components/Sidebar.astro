@@ -10,9 +10,8 @@ const { current } = Astro.props;
 const home = current === 'home';
 const prefix = home ? '' : '/';
 const Name = home ? 'h1' : 'p';
-const sections = ['research', 'news', 'publications', 'experience', 'education'] as const;
+const sections = ['research', 'publications', 'experience', 'education'] as const;
 const projectCount = (await listedProjects()).length;
-const [latest] = sortedEvents;
 ---
 
 <aside class="sidebar">
@@ -41,8 +40,21 @@ const [latest] = sortedEvents;
   <a class="page-link" href="/projects/" aria-current={current === 'projects' ? 'page' : undefined}>
     <span>projects archive</span><span class="page-count">{projectCount}</span>
   </a>
-  <section class="events" aria-label="Events">
-    <p class="now"><time class="mono" datetime={latest.month}>{latest.label}</time>{latest.text}</p>
-    <a class="now-more" href={`${prefix}#news`}>all news <span>{sortedEvents.length}</span></a>
+  <section class="events" aria-labelledby="news-label">
+    <p class="events-head" id="news-label">news <span>{sortedEvents.length}</span></p>
+    <ol class="timeline" tabindex="0" aria-labelledby="news-label" data-timeline>
+      {sortedEvents.map((event) => (
+        <li><time class="mono" datetime={event.month}>{event.label}</time>{event.text}</li>
+      ))}
+    </ol>
   </section>
 </aside>
+
+<script>
+  // The fade at the foot of the list marks earlier events below; it clears once the list is scrolled to its end.
+  const list = document.querySelector<HTMLElement>('[data-timeline]');
+  if (!list) throw new Error('The news list is missing from the sidebar');
+  const update = () => list.classList.toggle('at-end', list.scrollTop + list.clientHeight >= list.scrollHeight - 1);
+  list.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(list);
+</script>
