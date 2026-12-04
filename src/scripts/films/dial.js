@@ -17,10 +17,9 @@ const axisX = r => AXIS.x0 + r * (AXIS.x1 - AXIS.x0);
 const CH = FS * 0.6;                               // advance of one IBM Plex Mono character at FS
 const LABEL_Y = AX - LANE.half - 36;               // baseline of the labels above the lane
 const ADAPT = { x: 340, w: 240, y: 470, h: 90, cell: 22 };
-const DIAL = { x: 790, y: 515, r: 62, bezel: 9 };
+const DIAL = { x: 790, y: 515, r: 62, ring: 8 };          // ring: the band between the rim and the face, where the arc fills
 const JOIN = { x: 672, add: 15, gate: 13 };        // the column where the adapter's output is scaled by c, then added to the lane
 const PLOT = { x: 900, w: 400, y0: 700, h: 220 };
-const SHADOW = 6;                                  // offset of the flat shadow under each solid object
 const CLOSE_X0 = JOIN.x + 18;                      // left content edge of the closer shots: the frame holds the join and stops short of the model
 const sm = k => k * k * (3 - 2 * k);
 const P = s => .06 + .80 * sm(Math.min(1, Math.max(0, s)));   // share refused
@@ -42,18 +41,8 @@ const FRAMES = {
 const { group } = Film.stage(svg);
 const line = (p, x1, y1, x2, y2, stroke, w = 2, extra = {}) => el(p, 'line', Object.assign({ x1, y1, x2, y2, stroke, 'stroke-width': w }, extra));
 const label = (p, x, y, text, fill, anchor = 'start') => el(p, 'text', { x, y, 'font-size': FS, fill, 'text-anchor': anchor }, text);
-const shadow = (p, x, y, w, h) => el(p, 'rect', { x: x + SHADOW, y: y + SHADOW, width: w, height: h, fill: C.rule, opacity: .45 });
 
-const defs = el(svg, 'defs', {});
-const gradient = (id, x1, y1, x2, y2, from, to) => {
-  const g = el(defs, 'linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1, y1, x2, y2 });
-  el(g, 'stop', { offset: 0, 'stop-color': from });
-  el(g, 'stop', { offset: 1, 'stop-color': to });
-};
 const my = AX - MODEL.h / 2;
-gradient('dial-shade-model', 0, my, 0, my + MODEL.h, '#fff', C.pale);
-gradient('dial-shade-face', 0, DIAL.y - DIAL.r, 0, DIAL.y + DIAL.r, '#fff', C.pale);
-gradient('dial-shade-risk', AXIS.x0, 0, AXIS.x1, 0, C.teal, C.orange);
 
 /* the lane: two rails and a dotted centre line, running from the entrance to the end of the axis */
 const gLane = group('dial-lane');
@@ -80,9 +69,8 @@ const reqs = RISK.map((r, i) => {
 const gModel = group('dial-model');
 const layerW = (MODEL.w - 2 * MODEL.inset) / MODEL.layers;
 const layerX = k => MODEL.x + MODEL.inset + (k + .5) * layerW;
-shadow(gModel, MODEL.x, my, MODEL.w, MODEL.h);
 el(gModel, 'rect', { x: MODEL.x, y: my, width: MODEL.w, height: MODEL.h, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
-el(gModel, 'rect', { x: MODEL.x + MODEL.inset, y: my + MODEL.inset, width: MODEL.w - 2 * MODEL.inset, height: MODEL.h - 2 * MODEL.inset, fill: 'url(#dial-shade-model)', stroke: C.ink, 'stroke-width': 1 });
+el(gModel, 'rect', { x: MODEL.x + MODEL.inset, y: my + MODEL.inset, width: MODEL.w - 2 * MODEL.inset, height: MODEL.h - 2 * MODEL.inset, fill: 'none', stroke: C.ink, 'stroke-width': 1 });
 const layerGlow = [];                // one per layer; it lights while a request passes through that layer
 for (let k = 0; k < MODEL.layers; k++) layerGlow.push(el(gModel, 'rect', { x: layerX(k) - layerW / 2, y: my + MODEL.inset, width: layerW, height: MODEL.h - 2 * MODEL.inset, fill: C.rule, opacity: 0 }));
 for (let k = 1; k < MODEL.layers; k++) for (const a of MODEL.nodes) for (const b of MODEL.nodes) line(gModel, layerX(k - 1), AX + a, layerX(k), AX + b, C.rule, 1);
@@ -93,7 +81,7 @@ label(gModel, MODEL.x, my - 18, 'frozen model', C.grey);
 const gAxis = group('dial-axis');
 for (let k = 0; k <= 10; k++) { const x = axisX(k / 10); line(gAxis, x, rail, x, rail + (k % 5 ? AXIS.tick : AXIS.major), C.ink, 1.5); }
 /* one bar per tenth between the end labels, so a shot that ends part-way along the axis shows whole bars */
-for (let k = 1; k < 9; k++) { const h = 2 + 1.4 * k; el(gAxis, 'rect', { x: axisX((k + .5) / 10) - 13, y: rail + AXIS.major + 34 - h, width: 26, height: h, fill: 'url(#dial-shade-risk)', opacity: .7 }); }
+for (let k = 1; k < 9; k++) { const h = 2 + 1.4 * k; el(gAxis, 'rect', { x: axisX((k + .5) / 10) - 13, y: rail + AXIS.major + 34 - h, width: 26, height: h, fill: C.rule }); }
 label(gAxis, AXIS.x0, rail + AXIS.major + 36, '0', C.grey, 'middle');
 label(gAxis, AXIS.x1, rail + AXIS.major + 36, '1', C.grey, 'middle');
 label(gAxis, AXIS.x1 + 24, AX + 11, 'risk', C.ink);
@@ -102,13 +90,11 @@ const refusedTag = label(gAxis, AXIS.x1, LABEL_Y, 'refused', C.orange, 'end');
 const thr = line(svg, 0, washTop, 0, rail + AXIS.major, C.cobalt, 2.5, { 'stroke-dasharray': '6 5', id: 'dial-thr' });
 const thrHandle = el(svg, 'polygon', { points: `0,${rail + AXIS.major + 2} -7,${rail + AXIS.major + 14} 7,${rail + AXIS.major + 14}`, fill: C.cobalt });
 
-/* the adapter: two thin low-rank matrices with shaded weights, wired to three layers */
+/* the adapter: two thin low-rank matrices, wired to three layers */
 const gAdapt = group('dial-adapter');
 for (const k of [2, 3, 4]) line(gAdapt, layerX(k), AX + MODEL.h / 2, layerX(k), ADAPT.y, C.cobalt, 2, { 'stroke-dasharray': '6 6' });
-shadow(gAdapt, ADAPT.x, ADAPT.y, ADAPT.w, ADAPT.h);
 el(gAdapt, 'rect', { x: ADAPT.x, y: ADAPT.y, width: ADAPT.w, height: ADAPT.h, fill: '#fff', stroke: C.cobalt, 'stroke-width': 2 });
 const matrix = (x, y, cols, rows) => {
-  for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) el(gAdapt, 'rect', { x: x + i * ADAPT.cell, y: y + j * ADAPT.cell, width: ADAPT.cell, height: ADAPT.cell, fill: C.cobalt, opacity: .06 + .09 * ((3 * i + 5 * j) % 4) });
   for (let i = 0; i <= cols; i++) line(gAdapt, x + i * ADAPT.cell, y, x + i * ADAPT.cell, y + rows * ADAPT.cell, C.cobalt, 1.5);
   for (let j = 0; j <= rows; j++) line(gAdapt, x, y + j * ADAPT.cell, x + cols * ADAPT.cell, y + j * ADAPT.cell, C.cobalt, 1.5);
 };
@@ -134,14 +120,12 @@ const node = (id, y, r, glyph) => {
 const addFill = node('dial-add', AX, JOIN.add, [[-.5, 0, .5, 0], [0, -.5, 0, .5]]);
 node('dial-gate', DIAL.y, JOIN.gate, [[-.38, -.38, .38, .38], [-.38, .38, .38, -.38]]);
 
-/* the control dial: knurled bezel, shaded face, 41 ticks, a filling arc and the symbol c */
+/* the control dial: a rim and a face, 41 ticks, an arc that fills the ring between them, and the symbol c */
 const gDial = group('dial-dial');
-const face = DIAL.r - DIAL.bezel;
-el(gDial, 'circle', { cx: DIAL.x + SHADOW, cy: DIAL.y + SHADOW, r: DIAL.r, fill: C.rule, opacity: .45 });
-el(gDial, 'circle', { cx: DIAL.x, cy: DIAL.y, r: DIAL.r, fill: C.pale, stroke: C.ink, 'stroke-width': 2 });
-for (let k = 0; k < 72; k++) { const a = k * Math.PI / 36; line(gDial, DIAL.x + Math.sin(a) * (DIAL.r - 2), DIAL.y - Math.cos(a) * (DIAL.r - 2), DIAL.x + Math.sin(a) * (face + 2), DIAL.y - Math.cos(a) * (face + 2), C.rule, 1.2); }
-const arc = el(gDial, 'path', { d: '', fill: 'none', stroke: C.cobalt, 'stroke-width': DIAL.bezel - 3 });
-el(gDial, 'circle', { cx: DIAL.x, cy: DIAL.y, r: face, fill: 'url(#dial-shade-face)', stroke: C.ink, 'stroke-width': 1.2 });
+const face = DIAL.r - DIAL.ring;
+el(gDial, 'circle', { cx: DIAL.x, cy: DIAL.y, r: DIAL.r, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
+const arc = el(gDial, 'path', { d: '', fill: 'none', stroke: C.cobalt, 'stroke-width': DIAL.ring - 4 });
+el(gDial, 'circle', { cx: DIAL.x, cy: DIAL.y, r: face, fill: 'none', stroke: C.ink, 'stroke-width': 1.2 });
 for (let k = 0; k <= 40; k++) { const a = (-120 + 6 * k) * Math.PI / 180, L = k % 5 ? 5 : 11, r = face - 4; line(gDial, DIAL.x + Math.sin(a) * r, DIAL.y - Math.cos(a) * r, DIAL.x + Math.sin(a) * (r - L), DIAL.y - Math.cos(a) * (r - L), C.ink, 1.2); }
 const needle = el(gDial, 'polygon', { points: `${DIAL.x - 4.5},${DIAL.y} ${DIAL.x},${DIAL.y - face + 19} ${DIAL.x + 4.5},${DIAL.y}`, fill: C.cobalt });
 el(gDial, 'circle', { cx: DIAL.x, cy: DIAL.y, r: 6, fill: '#fff', stroke: C.cobalt, 'stroke-width': 2 });
@@ -181,7 +165,7 @@ function placeMarker() {
    the film shows its position, not a scale */
 const S = { s: 0 };
 function render() {
-  const s = S.s, R = DIAL.r - DIAL.bezel / 2, a0 = -210 * Math.PI / 180, a1 = (-210 + 240 * s) * Math.PI / 180;
+  const s = S.s, R = DIAL.r - DIAL.ring / 2, a0 = -210 * Math.PI / 180, a1 = (-210 + 240 * s) * Math.PI / 180;
   needle.setAttribute('transform', `rotate(${-120 + 240 * s} ${DIAL.x} ${DIAL.y})`);
   arc.setAttribute('d', s > .002 ? `M${DIAL.x + Math.cos(a0) * R},${DIAL.y + Math.sin(a0) * R} A${R},${R} 0 ${240 * s > 180 ? 1 : 0} 1 ${DIAL.x + Math.cos(a1) * R},${DIAL.y + Math.sin(a1) * R}` : '');
   flowOut.setAttribute('opacity', change(s));

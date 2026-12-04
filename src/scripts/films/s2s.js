@@ -9,8 +9,7 @@ const { C, FS, el, frame } = Film;
    own row in the same place, and one row shows at a time. A row with both phones is wider than a frame may be,
    so a row shot holds the row and one phone, and the other phone lies wholly outside it. */
 const CH = FS * 0.6;                                         // advance of one IBM Plex Mono character at FS
-const DEPTH = 6;                                             // offset of the plate drawn under a phone, a cell and the code
-const PH = { w: 170, h: 320, y: 190, r: 24, inset: 6, side: 14, end: 36, button: { y: 40, w: 4, h: 26 } };
+const PH = { w: 170, h: 320, y: 190, r: 24, inset: 6, side: 14, end: 36 };
 const QR = { cell: 14, n: 13, finder: 5, mini: 7, margin: 10 };
 QR.size = QR.cell * QR.n;
 const SIGHT = 191;                                           // length of the sight line from each phone to the code while they scan
@@ -50,7 +49,7 @@ const ROW = {
   left: Math.min(...placed.map(s => cellX(s.place) - reach(s.names))),
   right: Math.max(...placed.map(s => cellX(s.place) + reach(s.names))),
   top: CY - CELL.h / 2 - LABEL.off - LABEL.leading - LABEL.cap,
-  bottom: CY + CELL.h / 2 + DEPTH + LABEL.off + LABEL.cap + LABEL.leading + LABEL.descent,
+  bottom: CY + CELL.h / 2 + LABEL.off + LABEL.cap + LABEL.leading + LABEL.descent,
 };
 
 const WAVE = [.35, .6, .9, .5, .75, 1, .65, .85, .45, .7, .4, .55, .3], WSTEP = 9, WBAR = 5;
@@ -70,12 +69,12 @@ const FRAMES = {
   open: frame(MID - QR.size / 2, CY - QR.size / 2, MID + QR.size / 2, CY + QR.size / 2 + 50, 100),
   wide: frame(A.x, WHO_Y - FS, B.x + JOINED + PH.w, PH.y + PH.h, 26),
   rowA: frame(A.x, ROW.top, ROW.right, ROW.bottom, PAD),
-  rowB: frame(ROW.left, ROW.top, B.x + PH.w + DEPTH, ROW.bottom, PAD),
+  rowB: frame(ROW.left, ROW.top, B.x + PH.w, ROW.bottom, PAD),
   phoneB: frame(B.x + PH.w - 'Deaf person'.length * CH, WHO_Y - FS, B.x + PH.w, PH.y + PH.h, 24),
 };
 /* a row shot leaves the other phone wholly out of frame */
 const [rax, , raw] = FRAMES.rowA.split(' ').map(Number), [rbx] = FRAMES.rowB.split(' ').map(Number);
-if (rax + raw >= B.x - PH.button.w || rbx <= A.x + PH.w + DEPTH) throw new Error('S2S row shots reach the other phone');
+if (rax + raw >= B.x || rbx <= A.x + PH.w) throw new Error('S2S row shots reach the other phone');
 
 /* ---------- scene ---------- */
 const { group } = Film.stage(svg);
@@ -87,35 +86,36 @@ const corners = (p, cx, cy, w, h, color, L = VF.tick) => {
   const x0 = cx - w / 2, x1 = cx + w / 2, y0 = cy - h / 2, y1 = cy + h / 2;
   return stroked(p, `M${x0},${y0 + L} V${y0} H${x0 + L} M${x1 - L},${y0} H${x1} V${y0 + L} M${x1},${y1 - L} V${y1} H${x1 - L} M${x0 + L},${y1} H${x0} V${y1 - L}`, color, 2.5);
 };
-/* a tinted plate offset down and to the right gives the object above it thickness */
-const plate = (p, x, y, w, h, rx) => el(p, 'rect', { x: x + DEPTH, y: y + DEPTH, width: w, height: h, rx, fill: C.pale, stroke: C.rule, 'stroke-width': 1.5 });
 const waveBars = (p, cx, cy, half, heights, fill, step = WSTEP, bar = WBAR) => heights.map((h, k) => el(p, 'rect', { x: cx - (heights.length - 1) * step / 2 + k * step - bar / 2, y: cy - half * h, width: bar, height: 2 * half * h, rx: bar / 2, fill }));
 const block = (p, x, y, color, filled, w = BLK.w) => el(p, 'rect', { x: x - w / 2, y: y - BLK.h / 2, width: w, height: BLK.h, rx: 3, fill: filled ? color : '#fff', stroke: color, 'stroke-width': 1.5 });
 
 /* a fixed bit pattern for the illustrative code: three finder squares, a clear separator, deterministic fill */
+const FINDERS = [[0, 0], [QR.n - QR.finder, 0], [0, QR.n - QR.finder]];
+/* the finder whose square or separator holds a cell, or -1 */
+const finderAt = (i, j) => FINDERS.findIndex(([a, b]) => i - a >= -1 && i - a <= QR.finder && j - b >= -1 && j - b <= QR.finder);
 const qrOn = (i, j) => {
-  const F = QR.finder, far = QR.n - F;
-  for (const [a, b] of [[0, 0], [far, 0], [0, far]]) {
-    const u = i - a, v = j - b;
-    if (u >= -1 && u <= F && v >= -1 && v <= F) {
-      if (u < 0 || v < 0 || u === F || v === F) return false;
-      return Math.min(u, v, F - 1 - u, F - 1 - v) !== 1;
-    }
-  }
-  return ((i * 7 + j * 13) * 37 % 100) > 48;
+  const f = finderAt(i, j), F = QR.finder;
+  if (f < 0) return ((i * 7 + j * 13) * 37 % 100) > 48;
+  const u = i - FINDERS[f][0], v = j - FINDERS[f][1];
+  return u >= 0 && v >= 0 && u < F && v < F && Math.min(u, v, F - 1 - u, F - 1 - v) !== 1;
 };
+/* the cells of each finder square, and the data modules column by column */
 function drawQR(p, cx, cy, cell, color) {
-  const x = cx - cell * QR.n / 2, y = cy - cell * QR.n / 2, cells = [];
-  for (let i = 0; i < QR.n; i++) for (let j = 0; j < QR.n; j++) if (qrOn(i, j)) cells.push(el(p, 'rect', { x: x + i * cell + 1, y: y + j * cell + 1, width: cell - 2, height: cell - 2, fill: color }));
-  return cells;
+  const x = cx - cell * QR.n / 2, y = cy - cell * QR.n / 2, finders = FINDERS.map(() => []), modules = [];
+  for (let i = 0; i < QR.n; i++) for (let j = 0; j < QR.n; j++) {
+    if (!qrOn(i, j)) continue;
+    const f = finderAt(i, j);
+    (f < 0 ? modules : finders[f]).push(el(p, 'rect', { x: x + i * cell + 1, y: y + j * cell + 1, width: cell - 2, height: cell - 2, fill: color }));
+  }
+  return { finders, modules };
 }
 const gQR = group('s2s-qr');
 const CODE = { x: MID - QR.size / 2 - QR.margin, y: CY - QR.size / 2 - QR.margin, w: QR.size + 2 * QR.margin };
-plate(gQR, CODE.x, CODE.y, CODE.w, CODE.w, 0);
 el(gQR, 'rect', { x: CODE.x, y: CODE.y, width: CODE.w, height: CODE.w, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
 el(gQR, 'rect', { x: CODE.x + 6, y: CODE.y + 6, width: CODE.w - 12, height: CODE.w - 12, fill: 'none', stroke: C.ink, 'stroke-width': 1 });
-drawQR(gQR, MID, CY, QR.cell, C.ink);
-label(gQR, MID, CY + QR.size / 2 + 50, 'QR code', C.ink, 'middle');
+const code = drawQR(gQR, MID, CY, QR.cell, C.ink);
+const codeTag = label(gQR, MID, CY + QR.size / 2 + 50, 'QR code', C.ink, 'middle');
+const codeParts = [...code.finders.flat(), ...code.modules, codeTag];
 
 /* the lane: double rails between the phones, which pass behind the cells and run on past the edge of a row
    shot, and for each direction a set of chevrons along the centre line that point the way a message runs */
@@ -131,18 +131,17 @@ function chevrons(id, dir) {
 }
 const gSpeechWay = chevrons('s2s-speechWay', 1), gSignWay = chevrons('s2s-signWay', -1);
 
-/* a stage cell: a plate, a double outline and its label; `icon` holds the stage's drawing, with the cell's
+/* a stage cell: a double outline and its label; `icon` holds the stage's drawing, with the cell's
    centre as its origin */
 function stage(row, names, place, color) {
   const cx = cellX(place), x = cx - CELL.w / 2, y = CY - CELL.h / 2, above = place % 2 === 0;
   const g = el(row, 'g', {});
-  plate(g, x, y, CELL.w, CELL.h, 4);
   const outline = [el(g, 'rect', { x, y, width: CELL.w, height: CELL.h, rx: 4, fill: '#fff', stroke: C.grey, 'stroke-width': 2 }),
     el(g, 'rect', { x: x + CELL.inset, y: y + CELL.inset, width: CELL.w - 2 * CELL.inset, height: CELL.h - 2 * CELL.inset, rx: 2, fill: 'none', stroke: C.grey, 'stroke-width': 1 })];
   const text = el(g, 'text', { 'font-size': FS, fill: C.grey });
   names.forEach((name, k) => {
     if (k) text.appendChild(document.createTextNode(' '));
-    const baseline = above ? y - LABEL.off - (names.length - 1 - k) * LABEL.leading : y + CELL.h + DEPTH + LABEL.off + LABEL.cap + k * LABEL.leading;
+    const baseline = above ? y - LABEL.off - (names.length - 1 - k) * LABEL.leading : y + CELL.h + LABEL.off + LABEL.cap + k * LABEL.leading;
     el(text, 'tspan', { x: cx - name.length * CH / 2, y: baseline }, name);
   });
   return { g, outline, text, color, cx, icon: el(g, 'g', { transform: at(cx, CY) }) };
@@ -254,23 +253,20 @@ const tones = Array.from({ length: SAY.tones }, (_, k) => el(gSay, 'circle', { c
 const chooser = el(gSay, 'circle', { cx: toneX(0), cy: SAY.toneY, r: SAY.r + 4, fill: 'none', stroke: C.ink, 'stroke-width': 1.5 });
 const voiced = waveBars(gSay, 0, SAY.wave, SAY.half, WAVE, C.violet);
 
-/* the phones: a plate for thickness, a double outline, a tinted screen, an earpiece slot with a camera, a side
-   button and a home bar; each label is aligned to its phone's outer edge */
+/* the phones: a double outline, a tinted screen, an earpiece slot and a home bar; each label is aligned to its
+   phone's outer edge */
 function phone(p, x, who, outer) {
-  plate(p, x, PH.y, PH.w, PH.h, PH.r);
-  el(p, 'rect', { x: x - PH.button.w, y: PH.y + PH.button.y, width: PH.button.w + 2, height: PH.button.h, rx: 2, fill: C.ink });
   el(p, 'rect', { x, y: PH.y, width: PH.w, height: PH.h, rx: PH.r, fill: '#fff', stroke: C.ink, 'stroke-width': 2 });
   el(p, 'rect', { x: x + PH.inset, y: PH.y + PH.inset, width: PH.w - 2 * PH.inset, height: PH.h - 2 * PH.inset, rx: PH.r - PH.inset, fill: 'none', stroke: C.ink, 'stroke-width': 1 });
   el(p, 'rect', { x: x + PH.side, y: PH.y + PH.end, width: PH.w - 2 * PH.side, height: PH.h - 2 * PH.end, rx: 3, fill: C.pale, stroke: C.rule, 'stroke-width': 1.5 });
   line(p, x + PH.w / 2 - 22, PH.y + PH.end / 2 + 2, x + PH.w / 2 + 22, PH.y + PH.end / 2 + 2, C.ink, 2, { 'stroke-linecap': 'round' });
-  el(p, 'circle', { cx: x + PH.w / 2 + 36, cy: PH.y + PH.end / 2 + 2, r: 3, fill: '#fff', stroke: C.ink, 'stroke-width': 1.5 });
   line(p, x + PH.w / 2 - 30, PH.y + PH.h - PH.end / 2 - 2, x + PH.w / 2 + 30, PH.y + PH.h - PH.end / 2 - 2, C.ink, 2, { 'stroke-linecap': 'round' });
   return label(p, outer === 'start' ? x : x + PH.w, WHO_Y, who, C.ink, outer);
 }
 /* the scan: a viewfinder with the code on a screen and a dashed sight line to the code, which turn teal once
    the two phones are joined */
 function scan(p, cx, x1, x2) {
-  return { sight: line(p, x1, CY, x2, CY, C.cobalt, 2, { 'stroke-dasharray': '6 6' }), finder: corners(p, cx, CY, VF.w, VF.h, C.cobalt), cells: drawQR(p, cx, CY, QR.mini, C.cobalt) };
+  return { sight: line(p, x1, CY, x2, CY, C.cobalt, 2, { 'stroke-dasharray': '6 6' }), finder: corners(p, cx, CY, VF.w, VF.h, C.cobalt), cells: Object.values(drawQR(p, cx, CY, QR.mini, C.cobalt)).flat(2) };
 }
 const gPhoneA = group('s2s-phoneA');
 const whoA = phone(gPhoneA, A.x, 'hearing person', 'start');
@@ -281,7 +277,7 @@ const gSideB = group('s2s-sideB');
 const gPhoneB = el(gSideB, 'g', {});
 const whoB = phone(gPhoneB, B.x, 'Deaf person', 'end');
 const gScanB = el(gSideB, 'g', {});
-const scanB = scan(gScanB, BC, CODE.x + CODE.w + DEPTH - JOINED, B.x);
+const scanB = scan(gScanB, BC, CODE.x + CODE.w - JOINED, B.x);
 const scanned = { cells: [...scanA.cells, ...scanB.cells], strokes: [scanA.sight, scanA.finder, scanB.sight, scanB.finder] };
 
 /* phone A: speech in as a waveform; speech out as a waveform that a playhead plays under a speaker */
@@ -345,6 +341,7 @@ function setup({ tl }) {
   const centred = { transformOrigin: '50% 50%' };
   tl.set([gPhoneA, gPhoneB, gScanA, gScanB, gRails, gSpeechWay, gSignWay, ...stages.map(s => s.g), gWave, gSpeak, gAvatar, asl, gAuslan, gHand, token], { opacity: 0 }, 0)
     .set([gQR, whoA, whoB], { opacity: 1 }, 0)
+    .set(codeParts, { opacity: 0 }, 0)
     .set(gSideB, { x: JOINED }, 0)
     .set(scanned.cells, { attr: { fill: C.cobalt } }, 0)
     .set(scanned.strokes, { attr: { stroke: C.cobalt } }, 0)
@@ -422,7 +419,15 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
     .to(target, { rotation: HAND.swing, duration: SWAY.swing, ease: 'sine.inOut', yoyo: true, repeat: SWAY.swings - 1 }, t + SWAY.in)
     .to(target, { rotation: 0, duration: SWAY.in, ease: 'sine.inOut' }, t + SWAY.d - SWAY.in);
 
-  beat('One QR code joins two phones, with nothing to install.', () => 0);
+  beat('One QR code joins two phones, with nothing to install.', t => {
+    /* the code is drawn in: its finder squares one by one, its modules column by column, then its label */
+    const FINDER = { at: .15, each: .25, d: .35 }, SWEEP = 1.3;
+    code.finders.forEach((cells, k) => enter(t + FINDER.at + k * FINDER.each, cells, FINDER.d));
+    const modulesAt = t + FINDER.at + code.finders.length * FINDER.each + .2;
+    enter(modulesAt, code.modules, .2, { stagger: SWEEP / code.modules.length, ease: 'power1.out' });
+    enter(modulesAt + SWEEP + .1, codeTag, .4);
+    return modulesAt + SWEEP + .5 - t;
+  });
 
   beat('A hearing person and a Deaf person each scan it.', t => {
     cam(t, FRAMES.wide, MOVE);
@@ -549,6 +554,8 @@ function shots({ tl, beat, cam, enter, leave, hold, draw }) {
   beat('', t => {
     leave(t, [gPhoneA, gPhoneB, gAvatar, asl, gAuslan]);
     cam(t + .2, FRAMES.open, 1.6);
+    /* the card returns blank, so the loop opens on the code being drawn in */
+    tl.set(codeParts, { opacity: 0 }, t + .9);
     enter(t + 1.0, gQR, .6);
     return 1.8;
   });

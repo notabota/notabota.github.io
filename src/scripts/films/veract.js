@@ -11,7 +11,6 @@ const { C, FS, el, frame } = Film;
    sits under the solver. */
 const AX = 344;                                     // the agent's row: model, solver exit and start share it
 const CH = FS * 0.6;                                // advance of one IBM Plex Mono character at FS
-const SHADOW = 6;                                   // offset of the flat shadow under each box
 const lattice = (x, y, cs) => (i, j) => [x + i * cs, y + j * cs];
 const GRID = { cs: 64, cols: 6, rows: 4, x: 670, pad: 48 };
 const START = [0, 2], GOAL = [6, 2];
@@ -31,14 +30,14 @@ const EPISODES = 1080, SUCCESS_PCT = 80.1;
 const FIELD = { x: SOLVER.x + 24, y: 700, rows: 20, pitch: 14, r: 4.2 };
 FIELD.cols = EPISODES / FIELD.rows; FIELD.w = FIELD.cols * FIELD.pitch; FIELD.h = FIELD.rows * FIELD.pitch;
 const CARD = { x0: FIELD.x - 24, y0: FIELD.y - 24, x1: FIELD.x + FIELD.w + 24, y1: FIELD.y + FIELD.h + 24 };
-const LEGEND_Y = CARD.y1 + SHADOW + 42;
+const LEGEND_Y = CARD.y1 + 42;
 
 const sTop = AX - SOLVER.h / 2, mTop = AX - MODEL.h / 2;
 const FRAMES = {
-  task: frame(BOARD.x0, BOARD.y0, BOARD.x1 + SHADOW, BOARD.y1 + SHADOW),
-  unchecked: frame(MODEL.x, BOARD.y0, BOARD.x1 + SHADOW, BOARD.y1 + SHADOW),
-  checked: frame(SOLVER.x, mTop - LIFT - 18 - FS, BOARD.x1 + SHADOW, BOARD.y1 + SHADOW, 36),
-  results: frame(CARD.x0, CARD.y0 - 18 - FS, CARD.x1 + SHADOW, LEGEND_Y + 12),
+  task: frame(BOARD.x0, BOARD.y0, BOARD.x1, BOARD.y1),
+  unchecked: frame(MODEL.x, BOARD.y0, BOARD.x1, BOARD.y1),
+  checked: frame(SOLVER.x, mTop - LIFT - 18 - FS, BOARD.x1, BOARD.y1, 36),
+  results: frame(CARD.x0, CARD.y0 - 18 - FS, CARD.x1, LEGEND_Y + 12),
 };
 
 /* ---------- scene ---------- */
@@ -46,7 +45,6 @@ const { group } = Film.stage(svg);
 const line = (p, x1, y1, x2, y2, stroke, w = 2, extra = {}) => el(p, 'line', Object.assign({ x1, y1, x2, y2, stroke, 'stroke-width': w }, extra));
 const label = (p, x, y, text, fill, anchor = 'start') => el(p, 'text', { x, y, 'font-size': FS, fill, 'text-anchor': anchor }, text);
 const box = (p, x, y, w, h, stroke) => {
-  el(p, 'rect', { x: x + SHADOW, y: y + SHADOW, width: w, height: h, rx: 4, fill: C.pale });
   el(p, 'rect', { x, y, width: w, height: h, rx: 4, fill: '#fff', stroke, 'stroke-width': 2 });
   el(p, 'rect', { x: x + 6, y: y + 6, width: w - 12, height: h - 12, rx: 2, fill: 'none', stroke, 'stroke-width': 1 });
 };
@@ -116,7 +114,7 @@ const proposed = arrow(el(gModel, 'g', { transform: `translate(${LANE.down},${AX
 label(gModel, MODEL.x, mTop - 18, 'language model', C.violet);
 
 /* unchecked, the model's actions go straight to the board */
-const direct = line(svg, MODEL.x + MODEL.w + SHADOW + 8, AX, BOARD.x0 - 6, AX, C.violet, 2, { id: 'veract-direct', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
+const direct = line(svg, MODEL.x + MODEL.w + 8, AX, BOARD.x0 - 6, AX, C.violet, 2, { id: 'veract-direct', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
 
 /* the solver: its copy of the board, the agent's position on it, and each proposal drawn as a candidate move */
 const gSolver = group('veract-solver');
@@ -138,13 +136,13 @@ const miniCross = el(gSolver, 'g', {});
 cross(miniCross, mpt(...refusedMove.to), 7, 6.5, '#fff');   // a white edge keeps the cross clear of the hatching under it
 cross(miniCross, mpt(...refusedMove.to), 7, 3, C.rose);
 const miniAgent = el(gSolver, 'circle', { r: 6, fill: C.cobalt, stroke: '#fff', 'stroke-width': 2 });
-const barrier = line(svg, SOLVER.x + SOLVER.w + SHADOW + 4, AX - 24, SOLVER.x + SOLVER.w + SHADOW + 4, AX + 24, C.rose, 5, { 'stroke-linecap': 'round', id: 'veract-barrier' });
+const barrier = line(svg, SOLVER.x + SOLVER.w + 8, AX - 24, SOLVER.x + SOLVER.w + 8, AX + 24, C.rose, 5, { 'stroke-linecap': 'round', id: 'veract-barrier' });
 
 /* checked, proposals drop from the lifted model into the solver, refusals rise back, accepted actions leave for the board */
 const mBottom = mTop - LIFT + MODEL.h;
-const wireDown = line(svg, LANE.down, mBottom + SHADOW + 4, LANE.down, sTop - 6, C.violet, 2, { id: 'veract-down', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
-const wireUp = line(svg, LANE.up, sTop - 6, LANE.up, mBottom + SHADOW + 6, C.rose, 2, { id: 'veract-up', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahR)' });
-const wireOut = line(svg, SOLVER.x + SOLVER.w + SHADOW + 8, AX, BOARD.x0 - 6, AX, C.teal, 2, { id: 'veract-out', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahT)' });
+const wireDown = line(svg, LANE.down, mBottom + 6, LANE.down, sTop - 6, C.violet, 2, { id: 'veract-down', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
+const wireUp = line(svg, LANE.up, sTop - 6, LANE.up, mBottom + 6, C.rose, 2, { id: 'veract-up', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahR)' });
+const wireOut = line(svg, SOLVER.x + SOLVER.w + 8, AX, BOARD.x0 - 6, AX, C.teal, 2, { id: 'veract-out', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahT)' });
 
 /* the paper's results: every episode a dot, the successful share filled, and no dot marked as a violation */
 const gRes = group('veract-results');
@@ -187,7 +185,7 @@ function setup({ tl }) {
     .set(['#veract-grid', '#veract-try', '#veract-path', agent], { opacity: 1 }, 0)
     .set('#veract-model', { y: 0 }, 0)
     .set('#veract-solver', { y: 24 }, 0)
-    .set(barrier, { scaleY: 0, svgOrigin: `${SOLVER.x + SOLVER.w + SHADOW + 4} ${AX}` }, 0)
+    .set(barrier, { scaleY: 0, svgOrigin: `${SOLVER.x + SOLVER.w + 8} ${AX}` }, 0)
     .set(successClip, { attr: { width: 0 } }, 0)
     .set([...tries, ...moves].flatMap(m => [m.seg, m.miniSeg]).filter(Boolean), { attr: { 'stroke-dashoffset': 1 } }, 0)
     .set(candidates, { color: C.violet }, 0)
