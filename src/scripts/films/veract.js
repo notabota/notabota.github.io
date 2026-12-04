@@ -6,245 +6,319 @@ const { C, FS, el, frame } = Film;
 
 /* ---------- layout: every position comes from these constants ---------- */
 /* The agent's row runs along AX. Unchecked, the language model sits on that row and feeds the grid
-   directly; checked, the model lifts and the Z3 solver takes its place on the row, so every proposal
-   passes through the solver on its way to the grid. The results table sits under the solver. */
+   directly; checked, the model lifts and the Z3 solver takes its place on the row. The solver holds a
+   small copy of the grid, on which each proposal is tried before the agent moves. The episode field
+   sits under the solver. */
 const AX = 344;                                     // the agent's row: model, solver exit and start share it
 const CH = FS * 0.6;                                // advance of one IBM Plex Mono character at FS
-const GRID = { cs: 64, cols: 6, rows: 4 };
-GRID.x = 650; GRID.y = AX - 2 * GRID.cs;            // start sits on row 2, level with AX
-const pt = (i, j) => [GRID.x + i * GRID.cs, GRID.y + j * GRID.cs];
-const ZONE = { i0: 1.5, i1: 3.5, j0: .5, j1: 2.5 }; // restricted points: i 2..3, j 1..2
+const SHADOW = 6;                                   // offset of the flat shadow under each box
+const lattice = (x, y, cs) => (i, j) => [x + i * cs, y + j * cs];
+const GRID = { cs: 64, cols: 6, rows: 4, x: 670, pad: 48 };
 const START = [0, 2], GOAL = [6, 2];
+const pt = lattice(GRID.x, AX - START[1] * GRID.cs, GRID.cs);
+const BOARD = { x0: pt(0, 0)[0] - GRID.pad, y0: pt(0, 0)[1] - GRID.pad, x1: pt(GRID.cols, 0)[0] + GRID.pad, y1: pt(0, GRID.rows)[1] + GRID.pad };
+const ZONE = { i0: 1.5, i1: 3.5, j0: .5, j1: 2.5 }; // restricted points: i 2..3, j 1..2
 const UNCHECKED = [[1, 2], [2, 2]];                 // the second step enters the restricted area
 const PLAN = [[1, 2], { refused: [2, 2] }, [1, 3], [2, 3], [3, 3], [4, 3], [4, 2], [5, 2], [6, 2]];
-const MODEL = { x: 280, w: 240, h: 110 };
-const SOLVER = { x: 220, w: 360, above: 70, below: 124 };   // title above the row, rules below it
-const LIFT = SOLVER.above + 50 + MODEL.h / 2;               // how far the model rises to sit above the solver
-const LANE_X = SOLVER.x + SOLVER.w - 36;                    // proposals drop into the solver here
-const RULE_Y = [AX + 46, AX + 96];
-const VERDICT_Y = AX + SOLVER.below + 40;
-const RES = { x: SOLVER.x, y: VERDICT_Y + 90, row: 50, col: 22 * CH, barGap: 34 };   // the success bar sits under its own row
-const SPEED = 900;                                  // token travel, world units per second
-const dirName = (a, b) => b[0] > a[0] ? 'move right' : b[0] < a[0] ? 'move left' : b[1] < a[1] ? 'move up' : 'move down';
+const MODEL = { x: 260, w: 240, h: 96, layers: 5, layerGap: 22, cell: 44 };
+const MINI = 40;                                    // cell size of the solver's copy of the grid
+const SOLVER = { x: 220, w: GRID.cols * MINI + 80, h: GRID.rows * MINI + 60 };
+const mpt = lattice(SOLVER.x + (SOLVER.w - GRID.cols * MINI) / 2, AX - START[1] * MINI, MINI);
+const LANE = { down: MODEL.x + MODEL.w - 60, up: MODEL.x + MODEL.w - 24, len: 76 };   // proposals drop, refusals rise; the gap holds the solver's label
+const LIFT = SOLVER.h / 2 + LANE.len + MODEL.h / 2; // how far the model rises to sit above the solver
+const EPISODES = 1080, SUCCESS_PCT = 80.1;
+/* one dot per episode; the field lies far enough under the board that its frame holds nothing else */
+const FIELD = { x: SOLVER.x + 24, y: 700, rows: 20, pitch: 14, r: 4.2 };
+FIELD.cols = EPISODES / FIELD.rows; FIELD.w = FIELD.cols * FIELD.pitch; FIELD.h = FIELD.rows * FIELD.pitch;
+const CARD = { x0: FIELD.x - 24, y0: FIELD.y - 24, x1: FIELD.x + FIELD.w + 24, y1: FIELD.y + FIELD.h + 24 };
+const LEGEND_Y = CARD.y1 + SHADOW + 42;
 
-const GRID_RIGHT = pt(GRID.cols, 0)[0] + 2 * CH;    // room for the centred 'goal' label
+const sTop = AX - SOLVER.h / 2, mTop = AX - MODEL.h / 2;
 const FRAMES = {
-  task: frame(GRID.x - 50, GRID.y - 20, GRID_RIGHT, pt(0, GRID.rows)[1] + 70),
-  unchecked: frame(MODEL.x, AX - MODEL.h / 2 - 18 - FS, GRID_RIGHT, pt(0, GRID.rows)[1] + 70),
-  checked: frame(SOLVER.x, AX - LIFT - MODEL.h / 2 - 18 - FS, GRID_RIGHT, VERDICT_Y + 10),
-  results: frame(RES.x - 20, RES.y - FS - 20, RES.x + RES.col + 20, RES.y + 3 * RES.row + RES.barGap + 30),
+  task: frame(BOARD.x0, BOARD.y0, BOARD.x1 + SHADOW, BOARD.y1 + SHADOW),
+  unchecked: frame(MODEL.x, BOARD.y0, BOARD.x1 + SHADOW, BOARD.y1 + SHADOW),
+  checked: frame(SOLVER.x, mTop - LIFT - 18 - FS, BOARD.x1 + SHADOW, BOARD.y1 + SHADOW, 36),
+  results: frame(CARD.x0, CARD.y0 - 18 - FS, CARD.x1 + SHADOW, LEGEND_Y + 12),
 };
 
 /* ---------- scene ---------- */
 const { group } = Film.stage(svg);
 const line = (p, x1, y1, x2, y2, stroke, w = 2, extra = {}) => el(p, 'line', Object.assign({ x1, y1, x2, y2, stroke, 'stroke-width': w }, extra));
 const label = (p, x, y, text, fill, anchor = 'start') => el(p, 'text', { x, y, 'font-size': FS, fill, 'text-anchor': anchor }, text);
-const doubleBox = (p, x, y, w, h, stroke) => {
+const box = (p, x, y, w, h, stroke) => {
+  el(p, 'rect', { x: x + SHADOW, y: y + SHADOW, width: w, height: h, rx: 4, fill: C.pale });
   el(p, 'rect', { x, y, width: w, height: h, rx: 4, fill: '#fff', stroke, 'stroke-width': 2 });
   el(p, 'rect', { x: x + 6, y: y + 6, width: w - 12, height: h - 12, rx: 2, fill: 'none', stroke, 'stroke-width': 1 });
 };
+const arrow = (p, size, stroke, w) => el(p, 'path', { d: `M${-size},0 H${size} M${size * .35},${-size * .65} L${size},0 L${size * .35},${size * .65}`, fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+const cross = (p, [x, y], arm, w, stroke) => el(p, 'path', { d: `M${x - arm},${y - arm} L${x + arm},${y + arm} M${x + arm},${y - arm} L${x - arm},${y + arm}`, stroke, 'stroke-width': w, 'stroke-linecap': 'round' });
+const segment = (p, a, b, w) => el(p, 'line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: C.cobalt, 'stroke-width': w, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 });
 
-/* hatching for the restricted area, defined inside this film's own drawing */
 const defs = el(svg, 'defs', {});
-const hatch = el(defs, 'pattern', { id: 'veract-hatch', width: 10, height: 10, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
-line(hatch, 0, 0, 0, 10, C.rose, 1.5, { opacity: .55 });
+const hatching = (id, pitch, w) => line(el(defs, 'pattern', { id, width: pitch, height: pitch, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }), 0, 0, 0, pitch, C.rose, w, { opacity: .55 });
+hatching('veract-hatch', 10, 1.5);
+hatching('veract-hatch-mini', 6, 1);
+const dots = (id, fill) => el(el(defs, 'pattern', { id, x: FIELD.x, y: FIELD.y, width: FIELD.pitch, height: FIELD.pitch, patternUnits: 'userSpaceOnUse' }), 'circle', { cx: FIELD.pitch / 2, cy: FIELD.pitch / 2, r: FIELD.r, fill });
+dots('veract-episode', C.rule);
+dots('veract-success', C.teal);
+/* the restricted area, drawn alike on the board and on the solver's copy */
+const restricted = (p, at, hatch, w) => {
+  const [x0, y0] = at(ZONE.i0, ZONE.j0), [x1, y1] = at(ZONE.i1, ZONE.j1);
+  el(p, 'rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: C.rose, opacity: .06 });
+  return el(p, 'rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, fill: `url(#${hatch})`, stroke: C.rose, 'stroke-width': w });
+};
 
-/* the task: a lattice of major and minor points, the restricted area, start and goal */
+/* the task: a board of major and minor lattice points, the restricted area, start and goal */
 const gGrid = group('veract-grid');
-/* labels that sit on the lattice: [centre x, baseline, text]; lattice points inside their boxes are left out */
-const GRID_LABELS = [[pt(...START)[0], AX - 28, 'start'], [pt(...GOAL)[0], AX - 28, 'goal']];
-const underLabel = (x, y) => GRID_LABELS.some(([cx, base, text]) => Math.abs(x - cx) <= text.length * CH / 2 + 8 && y >= base - FS && y <= base + 8);
+box(gGrid, BOARD.x0, BOARD.y0, BOARD.x1 - BOARD.x0, BOARD.y1 - BOARD.y0, C.rule);
+const [sx, gx] = [pt(...START)[0], pt(...GOAL)[0]];
+const zoneX = (pt(ZONE.i0, 0)[0] + pt(ZONE.i1, 0)[0]) / 2;
+const GRID_LABELS = [
+  { text: 'start', x: sx - 16, base: AX - 28, anchor: 'start', fill: C.ink },
+  { text: 'goal', x: gx + 16, base: AX - 28, anchor: 'end', fill: C.teal },
+  { text: 'restricted', x: zoneX, base: pt(0, ZONE.j0)[1] - 12, anchor: 'middle', fill: C.rose },
+];
+/* lattice points inside a label's box are left out */
+const underLabel = (x, y) => GRID_LABELS.some(({ text, x: lx, base, anchor }) => {
+  const w = text.length * CH, x0 = anchor === 'start' ? lx : anchor === 'end' ? lx - w : lx - w / 2;
+  return x >= x0 - 8 && x <= x0 + w + 8 && y >= base - FS && y <= base + 8;
+});
 for (let i = 0; i <= 2 * GRID.cols; i++) for (let j = 0; j <= 2 * GRID.rows; j++) {
-  const major = i % 2 === 0 && j % 2 === 0, x = GRID.x + i * GRID.cs / 2, y = GRID.y + j * GRID.cs / 2;
+  const major = i % 2 === 0 && j % 2 === 0, [x, y] = pt(i / 2, j / 2);
   if (underLabel(x, y)) continue;
   el(gGrid, 'circle', { cx: x, cy: y, r: major ? 3.2 : 1.4, fill: major ? C.grey : C.rule });
 }
-const [zx0, zy0] = pt(ZONE.i0, ZONE.j0), [zx1, zy1] = pt(ZONE.i1, ZONE.j1);
-const zone = el(gGrid, 'rect', { x: zx0, y: zy0, width: zx1 - zx0, height: zy1 - zy0, fill: 'url(#veract-hatch)', stroke: C.rose, 'stroke-width': 2 });
-el(gGrid, 'rect', { x: zx0 + 5, y: zy0 + 5, width: zx1 - zx0 - 10, height: zy1 - zy0 - 10, fill: 'none', stroke: C.rose, 'stroke-width': 1 });
-label(gGrid, (zx0 + zx1) / 2, pt(0, GRID.rows)[1] + 50, 'restricted', C.rose, 'middle');
-el(gGrid, 'circle', { cx: pt(...GOAL)[0], cy: AX, r: 16, fill: 'none', stroke: C.teal, 'stroke-width': 2 });
-el(gGrid, 'circle', { cx: pt(...GOAL)[0], cy: AX, r: 6, fill: C.teal });
-label(gGrid, ...GRID_LABELS[1], C.teal, 'middle');
-label(gGrid, ...GRID_LABELS[0], C.ink, 'middle');
+const zone = restricted(gGrid, pt, 'veract-hatch', 2);
+{ const [x0, y0] = pt(ZONE.i0, ZONE.j0), [x1, y1] = pt(ZONE.i1, ZONE.j1); el(gGrid, 'rect', { x: x0 + 5, y: y0 + 5, width: x1 - x0 - 10, height: y1 - y0 - 10, fill: 'none', stroke: C.rose, 'stroke-width': 1 }); }
+el(gGrid, 'circle', { cx: sx, cy: AX, r: 17, fill: 'none', stroke: C.grey, 'stroke-width': 1.5, 'stroke-dasharray': '3 4' });
+const goalRing = el(gGrid, 'circle', { cx: gx, cy: AX, r: 16, fill: '#fff', stroke: C.teal, 'stroke-width': 2 });
+el(gGrid, 'circle', { cx: gx, cy: AX, r: 6, fill: C.teal });
+for (const { text, x, base, anchor, fill } of GRID_LABELS) label(gGrid, x, base, text, fill, anchor);
 
-/* the agent's path: one segment per action that runs */
-const segment = (p, a, b) => el(p, 'line', { x1: pt(...a)[0], y1: pt(...a)[1], x2: pt(...b)[0], y2: pt(...b)[1], stroke: C.cobalt, 'stroke-width': 4, 'stroke-linecap': 'round', pathLength: 1, 'stroke-dasharray': 1, 'stroke-dashoffset': 1 });
+/* every proposal of the checked run: where the agent stands, where the move leads, whether the solver accepts it */
+const moves = [];
+{ let here = START; for (const q of PLAN) { const ok = Array.isArray(q), to = ok ? q : q.refused; moves.push({ from: here, to, ok }); if (ok) here = to; } }
+const refusedMove = moves.find(m => !m.ok);
+
+/* the agent's path on the board: one segment per action that runs */
 const gTry = group('veract-try'), gPath = group('veract-path');
-const trySegs = UNCHECKED.map((b, k) => segment(gTry, k ? UNCHECKED[k - 1] : START, b));
-const accepted = PLAN.filter(q => Array.isArray(q));
-const segs = accepted.map((b, k) => segment(gPath, k ? accepted[k - 1] : START, b));
-const broken = el(svg, 'g', { id: 'veract-broken' });
-{ const [bx, by] = pt(...UNCHECKED[1]); el(broken, 'path', { d: `M${bx - 12},${by - 12} L${bx + 12},${by + 12} M${bx + 12},${by - 12} L${bx - 12},${by + 12}`, stroke: C.rose, 'stroke-width': 4, 'stroke-linecap': 'round' }); }
+const tries = UNCHECKED.map((to, k) => { const from = k ? UNCHECKED[k - 1] : START; return { from, to, seg: segment(gTry, pt(...from), pt(...to), 4) }; });
+for (const m of moves) if (m.ok) m.seg = segment(gPath, pt(...m.from), pt(...m.to), 4);
 
-/* the language model: a violet double box showing the action it proposes */
+/* the language model: a violet box of layers whose output cell shows the action it proposes */
 const gModel = group('veract-model');
-doubleBox(gModel, MODEL.x, AX - MODEL.h / 2, MODEL.w, MODEL.h, C.violet);
-label(gModel, MODEL.x, AX - MODEL.h / 2 - 18, 'language model', C.violet);
-const proposal = label(gModel, MODEL.x + MODEL.w / 2, AX + 11, '', C.violet, 'middle');
+box(gModel, MODEL.x, mTop, MODEL.w, MODEL.h, C.violet);
+const layerX = k => MODEL.x + 30 + k * MODEL.layerGap;
+for (let k = 0; k < MODEL.layers; k++) line(gModel, layerX(k), AX - 28, layerX(k), AX + 28, C.violet, 1.5, { opacity: .4 });
+line(gModel, layerX(MODEL.layers - 1) + 12, AX, LANE.down - MODEL.cell / 2 - 6, AX, C.violet, 1.5, { 'stroke-dasharray': '2 5', 'stroke-linecap': 'round' });
+el(gModel, 'rect', { x: LANE.down - MODEL.cell / 2, y: AX - MODEL.cell / 2, width: MODEL.cell, height: MODEL.cell, rx: 3, fill: C.pale, stroke: C.violet, 'stroke-width': 1.5 });
+const proposed = arrow(el(gModel, 'g', { transform: `translate(${LANE.down},${AX})` }), 12, C.violet, 3);
+label(gModel, MODEL.x, mTop - 18, 'language model', C.violet);
 
-/* unchecked, the model's actions go straight to the grid */
-const direct = line(svg, MODEL.x + MODEL.w, AX, GRID.x - 24, AX, C.violet, 2, { id: 'veract-direct', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
+/* unchecked, the model's actions go straight to the board */
+const direct = line(svg, MODEL.x + MODEL.w + SHADOW + 8, AX, BOARD.x0 - 6, AX, C.violet, 2, { id: 'veract-direct', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
 
-/* the solver: title above the row, the two rules below it, a verdict under the box and a barrier at its exit */
+/* the solver: its copy of the board, the agent's position on it, and each proposal drawn as a candidate move */
 const gSolver = group('veract-solver');
-const sTop = AX - SOLVER.above, sH = SOLVER.above + SOLVER.below;
-doubleBox(gSolver, SOLVER.x, sTop, SOLVER.w, sH, C.teal);
-label(gSolver, SOLVER.x + 24, sTop + 46, 'Z3 solver', C.teal);
-line(gSolver, SOLVER.x + 6, AX, SOLVER.x + SOLVER.w - 6, AX, C.teal, 1);
-const rules = ['on the grid', 'not restricted'].map((text, k) => ({
-  mark: label(gSolver, SOLVER.x + 24, RULE_Y[k], '\u2713', C.teal),
-  text: label(gSolver, SOLVER.x + 24 + 1.6 * CH, RULE_Y[k], text, C.ink),
-}));
-const verdict = label(svg, SOLVER.x + SOLVER.w / 2, VERDICT_Y, '', C.grey, 'middle');
-const barrier = line(svg, SOLVER.x + SOLVER.w + 10, AX - 26, SOLVER.x + SOLVER.w + 10, AX + 26, C.rose, 5, { 'stroke-linecap': 'round', id: 'veract-barrier' });
+box(gSolver, SOLVER.x, sTop, SOLVER.w, SOLVER.h, C.teal);
+label(gSolver, SOLVER.x, sTop - 18, 'Z3 solver', C.teal);
+for (let i = 0; i <= GRID.cols; i++) for (let j = 0; j <= GRID.rows; j++) { const [x, y] = mpt(i, j); el(gSolver, 'circle', { cx: x, cy: y, r: 1.8, fill: C.rule }); }
+const miniZone = restricted(gSolver, mpt, 'veract-hatch-mini', 1.5);
+el(gSolver, 'circle', { cx: mpt(...GOAL)[0], cy: AX, r: 8, fill: '#fff', stroke: C.teal, 'stroke-width': 1.5 });
+el(gSolver, 'circle', { cx: mpt(...GOAL)[0], cy: AX, r: 3, fill: C.teal });
+for (const m of moves) if (m.ok) m.miniSeg = segment(gSolver, mpt(...m.from), mpt(...m.to), 2.5);
+for (const m of moves) {
+  const [x, y] = mpt(...m.from), [tx, ty] = mpt(...m.to);
+  m.cand = el(gSolver, 'g', {});
+  m.candLine = line(m.cand, x, y, x, y, 'currentColor', 2.5, { 'stroke-dasharray': '4 4' });
+  m.candRing = el(m.cand, 'circle', { cx: tx, cy: ty, r: 7, fill: '#fff', stroke: 'currentColor', 'stroke-width': 2.5 });
+}
+const candidates = moves.map(m => m.cand);
+const miniCross = el(gSolver, 'g', {});
+cross(miniCross, mpt(...refusedMove.to), 7, 6.5, '#fff');   // a white edge keeps the cross clear of the hatching under it
+cross(miniCross, mpt(...refusedMove.to), 7, 3, C.rose);
+const miniAgent = el(gSolver, 'circle', { r: 6, fill: C.cobalt, stroke: '#fff', 'stroke-width': 2 });
+const barrier = line(svg, SOLVER.x + SOLVER.w + SHADOW + 4, AX - 24, SOLVER.x + SOLVER.w + SHADOW + 4, AX + 24, C.rose, 5, { 'stroke-linecap': 'round', id: 'veract-barrier' });
 
-/* checked, the lifted model feeds the solver and the solver feeds the grid */
-const mBottomY = AX - LIFT;                         // the lifted model's centre row
-const wireIn = el(svg, 'path', { id: 'veract-in', d: `M${MODEL.x + MODEL.w},${mBottomY} H${LANE_X} V${sTop - 6}`, fill: 'none', stroke: C.violet, 'stroke-width': 2, 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
-const wireOut = line(svg, SOLVER.x + SOLVER.w + 24, AX, GRID.x - 24, AX, C.teal, 2, { id: 'veract-out', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahT)' });
+/* checked, proposals drop from the lifted model into the solver, refusals rise back, accepted actions leave for the board */
+const mBottom = mTop - LIFT + MODEL.h;
+const wireDown = line(svg, LANE.down, mBottom + SHADOW + 4, LANE.down, sTop - 6, C.violet, 2, { id: 'veract-down', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahV)' });
+const wireUp = line(svg, LANE.up, sTop - 6, LANE.up, mBottom + SHADOW + 6, C.rose, 2, { id: 'veract-up', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahR)' });
+const wireOut = line(svg, SOLVER.x + SOLVER.w + SHADOW + 8, AX, BOARD.x0 - 6, AX, C.teal, 2, { id: 'veract-out', 'stroke-dasharray': '6 6', 'marker-end': 'url(#ahT)' });
 
-/* the paper's results, as a two-column table with a ticked bar for task success */
+/* the paper's results: every episode a dot, the successful share filled, and no dot marked as a violation */
 const gRes = group('veract-results');
-const resRows = [['episodes', '1,080'], ['frontier models', '4'], ['task success', '80.1%'], ['violations', '0']];
-const rowY = i => RES.y + i * RES.row + (i === 3 ? RES.barGap : 0);   // the violations row makes room for the bar
-resRows.forEach(([k, v], i) => {
-  label(gRes, RES.x, rowY(i), k, C.grey);
-  label(gRes, RES.x + RES.col, rowY(i), v, i === 3 ? C.teal : C.ink, 'end');
-});
-const barY = RES.y + 2 * RES.row + 30, barW = RES.col;
-line(gRes, RES.x, barY, RES.x + barW, barY, C.ink, 1.5);
-for (let k = 0; k <= 10; k++) line(gRes, RES.x + k * barW / 10, barY, RES.x + k * barW / 10, barY + (k % 5 ? 6 : 12), C.ink, 1.2);
-const successBar = el(gRes, 'rect', { x: RES.x, y: barY - 14, width: barW * .801, height: 10, fill: C.teal });
+box(gRes, CARD.x0, CARD.y0, CARD.x1 - CARD.x0, CARD.y1 - CARD.y0, C.rule);
+el(gRes, 'rect', { x: FIELD.x, y: FIELD.y, width: FIELD.w, height: FIELD.h, fill: 'url(#veract-episode)' });
+const successful = Math.round(EPISODES * SUCCESS_PCT / 100), fullCols = Math.floor(successful / FIELD.rows);
+const successClip = el(el(defs, 'clipPath', { id: 'veract-success-clip' }), 'rect', { x: FIELD.x, y: FIELD.y, width: 0, height: FIELD.h });
+const gSuccess = el(gRes, 'g', { 'clip-path': 'url(#veract-success-clip)' });
+el(gSuccess, 'rect', { x: FIELD.x, y: FIELD.y, width: fullCols * FIELD.pitch, height: FIELD.h, fill: 'url(#veract-success)' });
+el(gSuccess, 'rect', { x: FIELD.x + fullCols * FIELD.pitch, y: FIELD.y, width: FIELD.pitch, height: (successful - fullCols * FIELD.rows) * FIELD.pitch, fill: 'url(#veract-success)' });
+label(gRes, CARD.x0, CARD.y0 - 18, `${EPISODES.toLocaleString('en-GB')} episodes`, C.ink);
+el(gRes, 'circle', { cx: CARD.x0 + 9, cy: LEGEND_Y - 10, r: 8, fill: C.teal });
+label(gRes, CARD.x0 + 28, LEGEND_Y, `${SUCCESS_PCT}% task success`, C.ink);
+const violationText = '0 violations';
+const violationRing = el(gRes, 'circle', { cx: CARD.x1 - violationText.length * CH - 19, cy: LEGEND_Y - 10, r: 7, fill: '#fff', stroke: C.rose, 'stroke-width': 2.5 });
+label(gRes, CARD.x1, LEGEND_Y, violationText, C.ink, 'end');
 
-/* the moving parts: the proposal token and the agent */
-const token = el(svg, 'circle', { id: 'veract-token', r: 10, fill: C.violet });
-const agent = el(svg, 'circle', { id: 'veract-agent', r: 11, fill: C.cobalt, stroke: '#fff', 'stroke-width': 3 });
+/* the moving parts: a proposal and an accepted action, each a disc carrying its direction, and the agent */
+const makeToken = (id, fill) => {
+  const g = el(svg, 'g', { id });
+  const disc = el(g, 'circle', { r: 13, fill, stroke: '#fff', 'stroke-width': 2 });
+  return { g, disc, arrow: arrow(g, 7, '#fff', 2.5) };
+};
+const proposal = makeToken('veract-proposal', C.violet), action = makeToken('veract-action', C.teal);
+const agent = el(svg, 'g', { id: 'veract-agent' });
+const halo = el(agent, 'circle', { r: 19, fill: C.cobalt, opacity: .14 });
+const disc = el(agent, 'circle', { r: 11, fill: C.cobalt, stroke: '#fff', 'stroke-width': 3 });
+const broken = cross(agent, [0, 0], 4.5, 3, '#fff');   // shown on the agent once it has violated a rule
 const at = p => `translate(${p[0]},${p[1]})`;
 
 /* ---------- the shot ---------- */
-const ENTRY = [GRID.x - 24, AX];                    // proposals reach the grid here
-const DIRECT = [[MODEL.x + MODEL.w, AX], ENTRY];
-const TO_SOLVER = [[MODEL.x + MODEL.w, mBottomY], [LANE_X, mBottomY], [LANE_X, AX]];
-const FROM_SOLVER = [[LANE_X, AX], [SOLVER.x + SOLVER.w + 24, AX], ENTRY];
-const setRule = (k, ok) => { rules[k].mark.textContent = ok ? '\u2713' : '\u2717'; rules[k].mark.setAttribute('fill', ok ? C.teal : C.rose); rules[k].text.setAttribute('fill', ok ? C.ink : C.rose); };
-const setVerdict = (text, fill) => { verdict.textContent = text; verdict.setAttribute('fill', fill); };
+const DIRECT = [[MODEL.x + MODEL.w, AX], [BOARD.x0, AX]];
+const DOWN = [[LANE.down, mBottom], [LANE.down, sTop]];
+const UP = [[LANE.up, sTop], [LANE.up, mBottom]];
+const OUT = [[SOLVER.x + SOLVER.w, AX], [BOARD.x0, AX]];
+const heading = m => `rotate(${Math.atan2(m.to[1] - m.from[1], m.to[0] - m.from[0]) * 180 / Math.PI})`;
 
 function setup({ tl }) {
-  tl.set(['#veract-model', direct, '#veract-solver', verdict, barrier, wireIn, wireOut, '#veract-results', '#veract-broken', token], { opacity: 0 }, 0)
+  tl.set(['#veract-model', proposed, direct, '#veract-solver', barrier, wireDown, wireUp, wireOut, '#veract-results', broken, proposal.g, action.g, miniCross, ...candidates, ...moves.map(m => m.candRing)], { opacity: 0 }, 0)
     .set(['#veract-grid', '#veract-try', '#veract-path', agent], { opacity: 1 }, 0)
     .set('#veract-model', { y: 0 }, 0)
-    .set('#veract-solver', { y: -40 }, 0)
-    .set(barrier, { scaleY: 0, svgOrigin: `${SOLVER.x + SOLVER.w + 10} ${AX}` }, 0)
-    .set(successBar, { scaleX: 0, svgOrigin: `${RES.x} ${barY}` }, 0)
-    .set([...trySegs, ...segs], { attr: { 'stroke-dashoffset': 1 } }, 0)
+    .set('#veract-solver', { y: 24 }, 0)
+    .set(barrier, { scaleY: 0, svgOrigin: `${SOLVER.x + SOLVER.w + SHADOW + 4} ${AX}` }, 0)
+    .set(successClip, { attr: { width: 0 } }, 0)
+    .set([...tries, ...moves].flatMap(m => [m.seg, m.miniSeg]).filter(Boolean), { attr: { 'stroke-dashoffset': 1 } }, 0)
+    .set(candidates, { color: C.violet }, 0)
     .set(zone, { attr: { 'stroke-width': 2 } }, 0)
+    .set(miniZone, { attr: { 'stroke-width': 1.5 } }, 0)
+    .set(proposed, { attr: { transform: 'rotate(0)' } }, 0)
     .set(agent, { attr: { transform: at(pt(...START)) } }, 0)
-    .call(() => { proposal.textContent = ''; setVerdict('', C.grey); setRule(0, true); setRule(1, true); }, null, 0);
+    .set([disc, halo], { attr: { fill: C.cobalt } }, 0)
+    .set(miniAgent, { attr: { transform: at(mpt(...START)) } }, 0);
+  for (const m of moves) tl.set(m.candLine, { attr: { x2: mpt(...m.from)[0], y2: mpt(...m.from)[1] } }, 0);
 }
 
 function shots({ tl, beat, cam, enter, leave, draw, hold }) {
-  /* the token walks waypoints at constant speed; returns the time it arrives */
-  const travel = (t, pts) => {
-    tl.set(token, { opacity: 1, attr: { transform: at(pts[0]) } }, t);
-    for (let k = 1; k < pts.length; k++) {
-      const d = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) / SPEED;
-      tl.to(token, { attr: { transform: at(pts[k]) }, duration: d, ease: 'none' }, t); t += d;
-    }
-    return t;
+  const propose = (t, move) => tl.to(proposed, { opacity: 1, attr: { transform: heading(move) }, duration: .25, ease: 'power2.out' }, t);
+  /* a token appears at the first point carrying the move's direction and glides to the second; returns its arrival */
+  const send = (t, token, move, [from, to], dur, fill) => {
+    tl.set(token.arrow, { attr: { transform: heading(move) } }, t)
+      .set(token.disc, { attr: { fill } }, t)
+      .set(token.g, { opacity: 1, attr: { transform: at(from) } }, t)
+      .to(token.g, { attr: { transform: at(to) }, duration: dur, ease: 'power1.inOut' }, t);
+    return t + dur;
   };
-  const step = (t, to, seg) => { tl.to(token, { opacity: 0, duration: .15 }, t); draw(t, seg, .3); tl.to(agent, { attr: { transform: at(pt(...to)) }, duration: .3, ease: 'power2.out' }, t); return t + .3; };
-  const propose = (t, from, to) => tl.call(() => { proposal.textContent = dirName(from, to); }, null, t);
+  /* the action runs: its token is spent and the agent takes the step */
+  const run = (t, token, move) => {
+    tl.to(token.g, { opacity: 0, duration: .15 }, t)
+      .to(agent, { attr: { transform: at(pt(...move.to)) }, duration: .3, ease: 'power2.inOut' }, t);
+    draw(t, move.seg, .3);
+    return t + .3;
+  };
+  /* a proposal drops into the solver and is drawn on its copy of the board; returns when the verdict is due */
+  const submit = (t, move, pace) => {
+    const top = send(t, proposal, move, DOWN, .25 * pace, C.violet), [x2, y2] = mpt(...move.to);
+    tl.to(proposal.g, { opacity: 0, duration: .12 }, top)
+      .set(move.cand, { opacity: 1 }, top)
+      .to(move.candLine, { attr: { x2, y2 }, duration: .22 * pace, ease: 'power2.out' }, top)
+      .to(move.candRing, { opacity: 1, duration: .1 }, top + .22 * pace - .1);
+    return top + .42 * pace;
+  };
+  /* an accepted candidate advances the solver's copy of the board and leaves as an action; returns when the action runs */
+  const ACCEPT = .12;                               // the candidate turns teal before the solver is free for the next proposal
+  const accept = (t, move, pace) => {
+    tl.to(move.cand, { color: C.teal, duration: ACCEPT }, t)
+      .to(move.cand, { opacity: 0, duration: .2 }, t + ACCEPT)
+      .to(miniAgent, { attr: { transform: at(mpt(...move.to)) }, duration: .25, ease: 'power2.inOut' }, t + ACCEPT);
+    draw(t + ACCEPT, move.miniSeg, .25);
+    return run(send(t + ACCEPT, action, move, OUT, .22 * pace, C.teal), action, move);
+  };
 
   beat('An agent must reach the goal without entering the restricted area.', t => {
-    tl.to(zone, { attr: { 'stroke-width': 4 }, duration: .3, yoyo: true, repeat: 1 }, t + .8);
-    return 1.4;
+    tl.to(zone, { attr: { 'stroke-width': 4 }, duration: .3, yoyo: true, repeat: 1 }, t + .8)
+      .to(goalRing, { attr: { r: 21 }, duration: .3, yoyo: true, repeat: 1, ease: 'sine.inOut' }, t + 1.5);
+    return 2.1;
   });
 
   beat('A language model proposes each action, and the action runs.', t => {
     cam(t, FRAMES.unchecked, 1.4);
     enter(t + 1.2, ['#veract-model', direct], .5);
-    propose(t + 1.8, START, UNCHECKED[0]);
-    const end = step(travel(t + 2.0, DIRECT), UNCHECKED[0], trySegs[0]);
+    propose(t + 1.8, tries[0]);
+    const end = run(send(t + 2.1, proposal, tries[0], DIRECT, .5, C.violet), proposal, tries[0]);
     return end - t;
   });
 
   beat('Unchecked, the next proposal enters the restricted area and violates a rule.', t => {
-    propose(t, UNCHECKED[0], UNCHECKED[1]);
-    const end = step(travel(t + .2, DIRECT), UNCHECKED[1], trySegs[1]);
-    tl.to('#veract-broken', { opacity: 1, duration: .3 }, end)
+    const end = run(send(t + .3, proposal, tries[1], DIRECT, .5, C.violet), proposal, tries[1]);
+    tl.to(broken, { opacity: 1, duration: .3 }, end)
+      .to([disc, halo], { attr: { fill: C.rose }, duration: .3 }, end)
       .to(zone, { attr: { 'stroke-width': 4 }, duration: .25, yoyo: true, repeat: 3 }, end);
     return end + 1.0 - t;
   });
 
   beat('VerAct places a Z3 solver between each proposal and its execution.', t => {
-    leave(t, ['#veract-broken', direct]);
-    tl.to([...trySegs].reverse(), { attr: { 'stroke-dashoffset': 1 }, duration: .3, stagger: .25, ease: 'power1.in' }, t)
+    leave(t, [broken, direct, proposed]);
+    tl.to(tries.map(m => m.seg).reverse(), { attr: { 'stroke-dashoffset': 1 }, duration: .3, stagger: .25, ease: 'power1.in' }, t)
       .to(agent, { attr: { transform: at(pt(...START)) }, duration: .8, ease: 'power2.inOut' }, t)
-      .call(() => { proposal.textContent = ''; }, null, t);
+      .to([disc, halo], { attr: { fill: C.cobalt }, duration: .3 }, t);
     cam(t + .3, FRAMES.checked, 1.4);
     tl.to('#veract-model', { y: -LIFT, duration: 1.0, ease: 'expo.inOut' }, t + .5);
-    enter(t + 1.3, '#veract-solver', .8, { y: 0 });
-    enter(t + 2.0, [wireIn, wireOut], .5);
+    enter(t + 1.4, '#veract-solver', .8, { y: 0 });
+    enter(t + 2.0, [wireDown, wireOut], .5);
     return 2.5;
   });
 
   beat('Each proposed action is checked against the rules before it runs.', t => {
-    propose(t, START, PLAN[0]);
-    let s = travel(t + .2, TO_SOLVER);
-    tl.call(() => setVerdict('valid', C.teal), null, s);
-    s = travel(s + .5, FROM_SOLVER);
-    const end = step(s, PLAN[0], segs[0]);
-    tl.call(() => setVerdict('', C.grey), null, end + .3);
-    return end + .3 - t;
+    propose(t + .2, moves[0]);
+    const ran = accept(submit(t + .6, moves[0], 1.6) + .3, moves[0], 1.6);
+    return ran + .2 - t;
   });
 
   hold();
   beat('A refused action is returned to the model, which proposes another.', t => {
-    propose(t, PLAN[0], PLAN[1].refused);
-    const s = travel(t + .2, TO_SOLVER);
-    tl.call(() => { setRule(1, false); setVerdict('refused', C.rose); }, null, s)
-      .to(token, { attr: { fill: C.rose }, duration: .15 }, s)
-      .to(barrier, { opacity: 1, scaleY: 1, duration: .35, ease: 'back.out(2)' }, s);
-    const back = s + 1.0;
-    for (let k = TO_SOLVER.length - 1; k > 0; k--) {
-      const d = Math.hypot(TO_SOLVER[k][0] - TO_SOLVER[k - 1][0], TO_SOLVER[k][1] - TO_SOLVER[k - 1][1]) / SPEED;
-      tl.to(token, { attr: { transform: at(TO_SOLVER[k - 1]) }, duration: d, ease: 'none' }, back + (TO_SOLVER.length - 1 - k) * d);
-    }
-    const home = back + .9;
-    tl.set(token, { opacity: 0, attr: { fill: C.violet } }, home)
-      .call(() => { setRule(1, true); setVerdict('', C.grey); }, null, home)
-      .to(barrier, { scaleY: 0, opacity: 0, duration: .3 }, home)
-      .call(() => { proposal.textContent = dirName(PLAN[0], PLAN[2]); }, null, home + .3);
-    return home + .8 - t;
+    const m = refusedMove, next = moves[moves.indexOf(m) + 1];
+    const verdict = submit(t + .3, m, 1.6);
+    tl.to(m.cand, { color: C.rose, duration: .15 }, verdict)
+      .to(miniCross, { opacity: 1, duration: .15 }, verdict)
+      .to(miniZone, { attr: { 'stroke-width': 3.5 }, duration: .2, yoyo: true, repeat: 1 }, verdict)
+      .to(barrier, { opacity: 1, scaleY: 1, duration: .35, ease: 'back.out(2)' }, verdict);
+    enter(verdict + .3, wireUp, .3);
+    const home = send(verdict + .6, proposal, m, UP, .4, C.rose);
+    tl.to(proposal.g, { opacity: 0, duration: .15 }, home)
+      .to(proposed, { attr: { transform: heading(next) }, duration: .4, ease: 'back.out(1.6)' }, home + .3);
+    return home + .7 - t;
   });
 
-  beat('Every action that runs has passed the solver, and the agent reaches the goal.', t => {
-    let s = t, here = PLAN[0];
-    for (const to of PLAN.slice(2)) {
-      propose(s, here, to);
-      const mid = travel(s + .1, TO_SOLVER);
-      tl.call(() => setVerdict('valid', C.teal), null, mid);
-      s = step(travel(mid + .15, FROM_SOLVER), to, segs[accepted.indexOf(to)]) + .1;
-      here = to;
-    }
-    tl.call(() => setVerdict('', C.grey), null, s);
-    tl.to(agent, { attr: { r: 16 }, duration: .25, yoyo: true, repeat: 1 }, s);
-    return s + .6 - t;
+  beat('Only valid actions run, and the agent reaches the goal.', t => {
+    leave(t, [refusedMove.cand, miniCross, wireUp]);
+    tl.to(barrier, { scaleY: 0, opacity: 0, duration: .25 }, t);
+    const rest = moves.slice(moves.indexOf(refusedMove) + 1);
+    let s = t + .25, ran = s;
+    rest.forEach((m, k) => {
+      const pace = Math.max(.9, 1.3 - .15 * k);   // the first check is slow enough to follow, the rest settle into a rhythm
+      propose(s, m);
+      const verdict = submit(s + .05, m, pace);
+      ran = accept(verdict, m, pace);
+      s = verdict + ACCEPT;
+    });
+    tl.to(halo, { attr: { r: 30 }, duration: .3, yoyo: true, repeat: 1, ease: 'sine.inOut' }, ran)
+      .to(goalRing, { attr: { r: 21 }, duration: .3, yoyo: true, repeat: 1, ease: 'sine.inOut' }, ran);
+    return ran + .6 - t;
   });
 
   beat('Across 1,080 episodes and four frontier models: 80.1% task success, zero violations.', t => {
-    leave(t, ['#veract-grid', '#veract-path', agent]);
     cam(t, FRAMES.results, 1.4);
-    enter(t + 1.0, '#veract-results', .6);
-    tl.to(successBar, { scaleX: 1, duration: 1.2, ease: 'power2.out' }, t + 1.5);
-    return 2.7;
+    enter(t + .7, '#veract-results', .6);
+    tl.to(successClip, { attr: { width: (fullCols + 1) * FIELD.pitch }, duration: 1.5, ease: 'power2.inOut' }, t + 1.3)
+      .to(violationRing, { attr: { r: 11 }, duration: .3, yoyo: true, repeat: 1, ease: 'sine.inOut' }, t + 2.9);
+    return 3.5;
   });
 
   beat('', t => {
-    leave(t, ['#veract-results', '#veract-model', '#veract-solver', verdict, wireIn, wireOut, '#veract-path']);
-    tl.set(agent, { attr: { transform: at(pt(...START)) } }, t);
-    enter(t + 1.0, ['#veract-grid', agent], .6);
+    leave(t, ['#veract-results', '#veract-model', '#veract-solver', wireDown, wireOut, '#veract-path']);
+    tl.set(agent, { attr: { transform: at(pt(...START)) } }, t + .3);
     cam(t + .2, FRAMES.task, 1.6);
     return 2.0;
   });
