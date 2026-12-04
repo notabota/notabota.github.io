@@ -159,7 +159,7 @@ label(gPlot, PLOT.x, PLOT.y - OFF, 'eye aspect ratio', C.ink);
 const readout = label(gPlot, PLOT.x + PLOT.w, PLOT.y - OFF, '', C.cobalt, 'end');
 const ratioY = v => PLOT.zero - PLOT.unit * v;
 stroked(gPlot, `M${PLOT.x0},${ratioY(PLOT.level)} H${PLOT.x1}`, C.grey, 1.2, { 'stroke-dasharray': '5 4' });
-label(gPlot, PLOT.x0 + 8, ratioY(PLOT.level) + 8 + CAP, 'threshold', C.grey);
+label(gPlot, PLOT.x0 + 8, ratioY(PLOT.level) + OFF + CAP, 'threshold', C.grey);
 const ratio = { points: [], marks: [], trace: stroked(gPlot, '', C.cobalt, 2.5, { 'stroke-linejoin': 'round' }) };
 
 /* the session log: each detection a tick at its time in the row of its type, and the count of each row as a bar
@@ -200,8 +200,9 @@ rules(gDash, DASH, DASH.rows);
 names(gDash, DASH, DASH.rows);
 label(gDash, DASH.x, DASH.y - OFF, 'dashboard', C.ink);
 const columns = Array.from({ length: SESSIONS }, (_, s) => DASH.col + DASH.pitch * s);
-stroked(gDash, columns.map(x => `M${x},${DASH.bottom} v8`).join(' '), C.ink, 1.5);
-const AXIS_Y = DASH.bottom + OFF + CAP, AXIS_X = (columns[0] + columns[SESSIONS - 1]) / 2;
+const TICK = 8;
+stroked(gDash, columns.map(x => `M${x},${DASH.bottom} v${TICK}`).join(' '), C.ink, 1.5);
+const AXIS_Y = DASH.bottom + TICK + OFF + CAP, AXIS_X = (columns[0] + columns[SESSIONS - 1]) / 2;
 label(gDash, AXIS_X, AXIS_Y, 'sessions', C.ink, 'middle');
 stroked(gDash, `M${AXIS_X + 100},${AXIS_Y - CAP / 2} H${columns[SESSIONS - 1] + DASH.bar / 2}`, C.ink, 1.5, { 'marker-end': 'url(#ah)' });
 const bars = HISTORY.map((counts, k) => {

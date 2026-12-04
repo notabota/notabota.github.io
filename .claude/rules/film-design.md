@@ -21,4 +21,5 @@ drawn mechanisms and motion, never through decoration.
   nothing is left out.
 - Motion: eased tweens that land and settle; one idea per beat.
 
-`tools/film-checks/style.js` checks the rendered films against the colour, gradient, filter and shadow rules.
+`tools/film-checks/style.js` checks the rendered films against the colour, gradient, filter and shadow rules, and
+`tools/film-checks/label_clearance.js` checks that every label sits clear of every stroke, rings and curves included.
